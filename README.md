@@ -141,6 +141,8 @@ pnpm e2e      # 真实 Edge 扩展端到端检查（需要先 pnpm build，Windo
 
 ## 上架到 Edge 加载项商店
 
+> 上架已暂缓，以后再做。完整待办见 [TODO.md](TODO.md)。
+
 完整步骤和可直接粘贴的商店文案见 [docs/STORE_SUBMISSION.md](docs/STORE_SUBMISSION.md)。仓库里已经准备好提交所需素材：
 
 - `release/BingNewPage-0.1.0.zip`：可直接上传的扩展包（`manifest.json` 位于压缩包根目录）
