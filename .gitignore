@@ -7,3 +7,6 @@ coverage/
 *.local
 .DS_Store
 test-results/
+release/
+__pycache__/
+*.pyc

@@ -139,6 +139,17 @@ pnpm e2e      # 真实 Edge 扩展端到端检查（需要先 pnpm build，Windo
 - `pnpm e2e`：在真实 Edge 159 中加载 `dist/` 的 28 项检查通过，覆盖新标签页接管、搜索跳转、快捷方式增删改/排序、主题与渐变、Bing 每日一图、自定义图片上传与压缩、遮罩滑杆、配置导入导出、恢复默认、360px 窄屏和错误提示。
 - 构建产物：JS 约 86KB（gzip）、CSS 约 6.5KB（gzip），低于设计稿 150KB 的预算。
 
+## 上架到 Edge 加载项商店
+
+完整步骤和可直接粘贴的商店文案见 [docs/STORE_SUBMISSION.md](docs/STORE_SUBMISSION.md)。仓库里已经准备好提交所需素材：
+
+- `release/BingNewPage-0.1.0.zip`：可直接上传的扩展包（`manifest.json` 位于压缩包根目录）
+- `store/logo-300.png`：300×300 商店徽标
+- `store/screenshots/`：6 张 1280×800 商店截图
+- `docs/privacy.html`：可部署到 GitHub Pages 的隐私政策页面
+
+提交入口是 [Partner Center](https://partner.microsoft.com/dashboard/microsoftedge/overview)；开发者注册免费。上传 zip 并填写商店信息、权限理由、隐私政策和认证说明后提交审核。若要让隐私政策通过 GitHub Pages 公开访问，在仓库 `Settings → Pages` 中选择 `master` 分支的 `/docs` 目录，地址为 `https://gotorion.github.io/BingNewPage/privacy.html`。
+
 ## 当前限制
 
 - 只支持中文界面，没有英文。

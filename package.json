@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "e2e": "node scripts/e2e.mjs"
+    "e2e": "node scripts/e2e.mjs",
+    "store:prepare": "python scripts/prepare-store-assets.py"
   },
   "dependencies": {
     "react": "^19.3.1",

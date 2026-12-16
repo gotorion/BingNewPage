@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>BingNewPage 隐私政策</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font-family: 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', system-ui, sans-serif;
+        line-height: 1.75;
+      }
+      body {
+        margin: 0;
+        background: #f6f8fc;
+        color: #202124;
+      }
+      main {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 48px 24px 72px;
+      }
+      h1 {
+        margin: 0 0 4px;
+        font-size: 32px;
+        line-height: 1.3;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+      }
+      h2 {
+        margin: 32px 0 8px;
+        font-size: 19px;
+        font-weight: 600;
+      }
+      p,
+      li {
+        font-size: 15px;
+      }
+      .meta {
+        color: #5f6368;
+        font-size: 13px;
+      }
+      .card {
+        margin-top: 28px;
+        padding: 24px 28px;
+        border: 1px solid #e0e5ee;
+        border-radius: 16px;
+        background: #ffffff;
+        box-shadow: 0 2px 10px rgba(32, 33, 36, 0.05);
+      }
+      a {
+        color: #0b57d0;
+      }
+      code {
+        padding: 1px 5px;
+        border-radius: 4px;
+        background: #f1f3f4;
+        font-size: 0.9em;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+      }
+      th,
+      td {
+        padding: 10px 12px;
+        border-bottom: 1px solid #e8eaed;
+        text-align: left;
+        vertical-align: top;
+      }
+      th {
+        color: #5f6368;
+        font-weight: 600;
+      }
+      tr:last-child td {
+        border-bottom: 0;
+      }
+      footer {
+        margin-top: 32px;
+        color: #5f6368;
+        font-size: 13px;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: #17181a;
+          color: #e8eaed;
+        }
+        .meta,
+        footer,
+        th {
+          color: #9aa0a6;
+        }
+        .card {
+          border-color: #3c4043;
+          background: #202124;
+          box-shadow: none;
+        }
+        a {
+          color: #8ab4f8;
+        }
+        code {
+          background: #303134;
+        }
+        th,
+        td {
+          border-color: #3c4043;
+        }
+      }
+      @media (max-width: 520px) {
+        main {
+          padding: 32px 16px 56px;
+        }
+        .card {
+          padding: 16px 18px;
+        }
+        h1 {
+          font-size: 26px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>BingNewPage 隐私政策</h1>
+      <p class="meta">生效日期：2026 年 12 月 16 日 · 适用于 BingNewPage 浏览器扩展</p>
+
+      <div class="card">
+        <p>
+          BingNewPage（以下简称“本扩展”）是一个独立项目，用于把 Microsoft Edge
+          的新标签页替换为简洁的 Chrome 风格页面，并提供 Bing 搜索、快捷方式、背景和主题自定义。
+          本扩展不是 Microsoft、Bing 或 Google 的官方产品。
+        </p>
+        <p>
+          <strong>简要说明：本扩展的开发者不收集、上传、出售或共享你的个人数据。</strong>
+          没有账号系统，没有统计分析，没有广告，也没有设备标识。设置、快捷方式和上传的图片都只保存在你的设备上。
+        </p>
+      </div>
+
+      <h2>1. 保存在你设备上的数据</h2>
+      <ul>
+        <li><strong>设置与快捷方式：</strong>主题、背景选择、搜索偏好，以及快捷方式的名称和网址，保存在浏览器的 <code>chrome.storage.local</code> 中。</li>
+        <li><strong>自定义图片与壁纸缓存：</strong>你上传的背景图片会先在浏览器本地压缩，再保存到浏览器的 IndexedDB；选择 Bing 每日一图时，图片也会缓存在 IndexedDB。</li>
+        <li><strong>导出配置：</strong>只有你主动点击“导出配置”时，浏览器才会生成一个 JSON 文件并保存到你选择的位置。该文件只包含设置和快捷方式，不包含上传的图片。</li>
+        <li>上述数据只存在于当前浏览器配置目录，不会同步到开发者或任何第三方服务器。卸载扩展、重置扩展数据或使用“恢复默认”会删除这些本地数据（“恢复默认”只删除扩展自己的存储）。</li>
+      </ul>
+
+      <h2>2. 网络请求与第三方服务</h2>
+      <p>除下面说明的情况外，本扩展不会主动发起网络请求：</p>
+      <ul>
+        <li><strong>搜索：</strong>当你在搜索框输入内容并按 <code>Enter</code> 提交搜索时，浏览器会跳转到 <code>www.bing.com</code> 的搜索结果页。搜索关键词由 Bing 处理，适用 Microsoft 的隐私声明。本扩展不会在输入过程中发送搜索建议或半截关键词。</li>
+        <li><strong>Bing 每日一图：</strong>当你主动选择“Bing 每日一图”作为背景时，本扩展会请求 <code>www.bing.com</code> 的公开每日图片接口和对应图片，并在本机缓存，缓存最多保留最近 3 张。该请求设置为不携带登录凭据。它是可选背景；选择默认纯色或内置渐变背景时不会发起该请求。</li>
+        <li><strong>网站图标（favicon）：</strong>快捷方式图标通过浏览器本地的 <code>_favicon</code> 接口获取，由浏览器处理。本扩展不会把你的快捷方式网址发送给第三方图标服务。</li>
+      </ul>
+      <p>
+        当你通过本扩展访问 Bing 时，Microsoft 可能按其隐私声明处理标准的网络信息（例如 IP 地址、浏览器标头等）。
+        本扩展的开发者不运营任何服务器，也不会收到或保存这些请求的内容。
+        Bing 如何处理数据请参阅
+        <a href="https://privacy.microsoft.com/zh-cn/privacystatement" rel="noreferrer">Microsoft 隐私声明</a>。
+      </p>
+
+      <h2>3. 权限及用途</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>权限</th>
+            <th>用途</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>storage</code></td>
+            <td>在本机保存外观设置、搜索偏好和快捷方式。</td>
+          </tr>
+          <tr>
+            <td><code>favicon</code></td>
+            <td>通过浏览器本地接口显示快捷方式的站点图标；取不到时显示首字母方块。</td>
+          </tr>
+          <tr>
+            <td><code>https://www.bing.com/*</code><br /><code>https://cn.bing.com/*</code></td>
+            <td>仅用于在你选择“Bing 每日一图”背景时获取图片元数据和图片。</td>
+          </tr>
+          <tr>
+            <td><code>chrome_url_overrides.newtab</code></td>
+            <td>用本扩展的页面替代浏览器默认新标签页（不是权限提示项）。</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>本扩展不请求 <code>tabs</code>、<code>history</code>、<code>bookmarks</code>、<code>cookies</code> 或 <code>&lt;all_urls&gt;</code> 权限，不读取你的浏览历史、书签、其他网站内容或其它扩展的数据。</p>
+
+      <h2>4. 数据共享与出售</h2>
+      <p>本扩展不会出售、出租或共享你的个人数据给开发者或第三方。除上面第 2 节中由浏览器直接发往 Bing 的搜索或图片请求外，本扩展不会传输你的数据。</p>
+
+      <h2>5. 儿童隐私</h2>
+      <p>本扩展不面向 13 岁以下儿童，也不会有意收集儿童的个人信息。</p>
+
+      <h2>6. 政策更新</h2>
+      <p>如果本扩展的数据处理方式发生变化，本隐私政策会随之更新，并在本页面公布最新版本和生效日期。重大变化会同时体现在扩展更新说明中。</p>
+
+      <h2>7. 联系方式</h2>
+      <p>
+        对本政策有任何问题或建议，可以通过 GitHub Issues 联系项目维护者：
+        <a href="https://github.com/gotorion/BingNewPage/issues" rel="noreferrer">https://github.com/gotorion/BingNewPage/issues</a>。
+      </p>
+
+      <footer>BingNewPage · 独立开源项目 · 本页面为公开可访问的隐私政策，链接不设访问限制。</footer>
+    </main>
+  </body>
+</html>
