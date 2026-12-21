@@ -160,7 +160,6 @@ export function ShortcutGrid({
 
   return (
     <section className="shortcuts" aria-label="快捷方式">
-      {shortcuts.length > 0 && <h2 className="shortcuts__heading">快捷方式</h2>}
       <ul className="shortcut-grid">
         {shortcuts.map((shortcut) => (
           <ShortcutTile
