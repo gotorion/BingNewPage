@@ -1,18 +1,11 @@
 import {
-  BLUR_DEFAULT,
-  BLUR_MAX,
-  BLUR_MIN,
   MAX_SHORTCUTS,
   MAX_SHORTCUT_TITLE_LENGTH,
   MAX_SHORTCUT_URL_LENGTH,
-  OVERLAY_DEFAULT,
-  OVERLAY_MAX,
-  OVERLAY_MIN,
 } from './constants';
 import { createDefaultSettings } from './defaults';
 import type {
   BackgroundSetting,
-  ImageBackground,
   Settings,
   Shortcut,
   ShortcutSource,
@@ -178,24 +171,6 @@ export function normalizeStoredShortcuts(raw: unknown): Shortcut[] | null {
   return result;
 }
 
-function clampi(value: unknown, fallback: number, min: number, max: number): number {
-  if (typeof value !== 'number' || !Number.isFinite(value)) {
-    return fallback;
-  }
-  return Math.min(max, Math.max(min, Math.round(value)));
-}
-
-function normalizeImageBackgroundFields(
-  raw: Record<string, unknown>,
-  kind: ImageBackground['kind'],
-): ImageBackground {
-  return {
-    kind,
-    overlay: clampi(raw.overlay, OVERLAY_DEFAULT, OVERLAY_MIN, OVERLAY_MAX),
-    blur: clampi(raw.blur, BLUR_DEFAULT, BLUR_MIN, BLUR_MAX),
-  };
-}
-
 /** 读取本地存储或写回时的宽松规范化，永远返回一份可用的设置。 */
 export function normalizeSettings(raw: unknown): Settings {
   const defaults = createDefaultSettings();
@@ -227,7 +202,7 @@ export function normalizeSettings(raw: unknown): Settings {
       rawBackground.kind === 'unsplash' ||
       rawBackground.kind === 'custom'
     ) {
-      background = normalizeImageBackgroundFields(rawBackground, rawBackground.kind);
+      background = { kind: rawBackground.kind };
     }
   }
 

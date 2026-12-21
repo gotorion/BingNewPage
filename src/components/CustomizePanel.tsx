@@ -8,16 +8,7 @@ import {
 } from 'react';
 import type { TopSitesState } from '../hooks/useTopSites';
 import type { WallpaperAssets } from '../hooks/useWallpaperAssets';
-import {
-  BLUR_DEFAULT,
-  BLUR_MAX,
-  BLUR_MIN,
-  MAX_IMAGE_BYTES,
-  MAX_SHORTCUTS,
-  OVERLAY_DEFAULT,
-  OVERLAY_MAX,
-  OVERLAY_MIN,
-} from '../shared/constants';
+import { MAX_IMAGE_BYTES, MAX_SHORTCUTS } from '../shared/constants';
 import type { BackgroundKind, Settings, Shortcut, ThemeMode } from '../shared/types';
 import { Favicon } from './Favicon';
 import {
@@ -264,14 +255,6 @@ function BackgroundTab({
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState(false);
 
-  const currentImageAdjustments = () => {
-    const current = settings.appearance.background;
-    if (current.kind === 'bing-daily' || current.kind === 'unsplash' || current.kind === 'custom') {
-      return { overlay: current.overlay, blur: current.blur };
-    }
-    return { overlay: OVERLAY_DEFAULT, blur: BLUR_DEFAULT };
-  };
-
   const setBackground = (next: Settings['appearance']['background']) => {
     onChangeSettings((previous) => ({
       ...previous,
@@ -280,31 +263,7 @@ function BackgroundTab({
   };
 
   const selectKind = (kind: BackgroundKind) => {
-    if (kind === 'default') {
-      setBackground({ kind: 'default' });
-    } else if (kind === 'bing-daily' || kind === 'unsplash' || kind === 'custom') {
-      setBackground({ kind, ...currentImageAdjustments() });
-    }
-  };
-
-  const updateImageAdjustments = (patch: Partial<{ overlay: number; blur: number }>) => {
-    onChangeSettings((previous) => {
-      const current = previous.appearance.background;
-      if (
-        current.kind !== 'bing-daily' &&
-        current.kind !== 'unsplash' &&
-        current.kind !== 'custom'
-      ) {
-        return previous;
-      }
-      return {
-        ...previous,
-        appearance: {
-          ...previous.appearance,
-          background: { ...current, ...patch },
-        },
-      };
-    });
+    setBackground({ kind });
   };
 
   const handleFile = async (file: File) => {
@@ -333,10 +292,6 @@ function BackgroundTab({
   const unsplash = wallpaper.unsplash;
   const isBingSelected = background.kind === 'bing-daily';
   const isUnsplashSelected = background.kind === 'unsplash';
-  const isImageBackground =
-    background.kind === 'bing-daily' ||
-    background.kind === 'unsplash' ||
-    background.kind === 'custom';
 
   let bingStatusText = '';
   if (isBingSelected) {
@@ -555,45 +510,6 @@ function BackgroundTab({
         />
       </section>
 
-      {isImageBackground && (
-        <section className="panel-section image-adjustments">
-          <h3 className="panel-section__title">图片调节</h3>
-          <div className="slider-row">
-            <div className="slider-row__head">
-              <label htmlFor="overlay-slider">遮罩强度</label>
-              <span className="slider-row__value">{background.overlay}%</span>
-            </div>
-            <input
-              id="overlay-slider"
-              className="slider"
-              type="range"
-              min={OVERLAY_MIN}
-              max={OVERLAY_MAX}
-              step={5}
-              value={background.overlay}
-              aria-valuetext={`${background.overlay}%`}
-              onChange={(event) => updateImageAdjustments({ overlay: Number(event.target.value) })}
-            />
-          </div>
-          <div className="slider-row">
-            <div className="slider-row__head">
-              <label htmlFor="blur-slider">模糊</label>
-              <span className="slider-row__value">{background.blur}px</span>
-            </div>
-            <input
-              id="blur-slider"
-              className="slider"
-              type="range"
-              min={BLUR_MIN}
-              max={BLUR_MAX}
-              step={1}
-              value={background.blur}
-              aria-valuetext={`${background.blur} 像素`}
-              onChange={(event) => updateImageAdjustments({ blur: Number(event.target.value) })}
-            />
-          </div>
-        </section>
-      )}
     </div>
   );
 }

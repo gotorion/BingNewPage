@@ -3,15 +3,9 @@ export type ResolvedTheme = 'light' | 'dark';
 
 export type ShortcutSource = 'manual' | 'frequent';
 
-export interface ImageBackground {
-  kind: 'bing-daily' | 'unsplash' | 'custom';
-  overlay: number;
-  blur: number;
-}
+export type BackgroundKind = 'default' | 'bing-daily' | 'unsplash' | 'custom';
 
-export type BackgroundSetting = { kind: 'default' } | ImageBackground;
-
-export type BackgroundKind = BackgroundSetting['kind'];
+export type BackgroundSetting = { kind: BackgroundKind };
 
 export interface Settings {
   schemaVersion: 1;

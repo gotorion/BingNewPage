@@ -22,11 +22,7 @@ import {
   deleteCustomWallpaper,
   putCustomWallpaper,
 } from './services/wallpaperCache';
-import {
-  BLUR_DEFAULT,
-  MAX_SHORTCUTS,
-  OVERLAY_DEFAULT,
-} from './shared/constants';
+import { MAX_SHORTCUTS } from './shared/constants';
 import { createDefaultSettings, createDefaultShortcuts } from './shared/defaults';
 import type { ResolvedTheme, Settings, Shortcut } from './shared/types';
 import {
@@ -354,20 +350,10 @@ export default function App() {
       }
 
       refreshCustom();
-      updateSettings((previous) => {
-        const current = previous.appearance.background;
-        const adjustments =
-          current.kind === 'bing-daily' || current.kind === 'unsplash' || current.kind === 'custom'
-            ? { overlay: current.overlay, blur: current.blur }
-            : { overlay: OVERLAY_DEFAULT, blur: BLUR_DEFAULT };
-        return {
-          ...previous,
-          appearance: {
-            ...previous.appearance,
-            background: { kind: 'custom', ...adjustments },
-          },
-        };
-      });
+      updateSettings((previous) => ({
+        ...previous,
+        appearance: { ...previous.appearance, background: { kind: 'custom' } },
+      }));
       showToast('自定义图片已设置');
     },
     [refreshCustom, showToast, updateSettings],

@@ -442,7 +442,6 @@ try {
       assert.match(await page.locator('.background-layer__image').getAttribute('src'), /^blob:/);
       await page.locator('.attribution').waitFor({ state: 'visible', timeout: 5000 });
       assert.match(await page.locator('.attribution').innerText(), /Unsplash/);
-      assert.equal(await panel.locator('.image-adjustments').count(), 1);
       await waitForStorage(
         (data) => data.settings?.appearance?.background?.kind === 'unsplash',
         'Unsplash 壁纸设置写入存储',
@@ -472,7 +471,7 @@ try {
     await closePanel();
   });
 
-  console.log('\n自定义面板：上传、滑杆与移除');
+  console.log('\n自定义面板：上传、移除与背景效果');
   await step('上传本地图片设为背景并压缩为 WebP', async () => {
     const panel = await openPanel();
     const imageInput = panel.locator('input[type="file"][accept="image/jpeg,image/png,image/webp"]');
@@ -518,21 +517,15 @@ try {
     assert.equal(await page.locator('.background-layer__image').count(), 1);
   });
 
-  await step('遮罩滑杆即时生效并保存', async () => {
+  await step('图片背景不再提供调节入口且原样显示', async () => {
     const panel = panelLocator();
-    const slider = panel.locator('#overlay-slider');
-    const before = Number(await slider.inputValue());
-    await slider.focus();
-    await page.keyboard.press('ArrowRight');
-    const after = Number(await slider.inputValue());
-    assert.ok(after > before);
-    assert.equal(after, before + 5);
-    await waitForStorage(
-      (data) => data.settings?.appearance?.background?.overlay === after,
-      '遮罩强度写入存储',
-    );
-    const opacity = await page.locator('.background-layer__scrim').evaluate((el) => el.style.opacity);
-    assert.ok(Math.abs(Number(opacity) - after / 70) < 0.001);
+    assert.equal(await panel.locator('#overlay-slider').count(), 0);
+    assert.equal(await panel.locator('#blur-slider').count(), 0);
+    assert.equal(await panel.locator('.image-adjustments').count(), 0);
+    assert.equal(await page.locator('.background-layer__scrim').count(), 0);
+    const filter = await page.locator('.background-layer__image').evaluate((el) => el.style.filter);
+    assert.equal(filter, '');
+    await closePanel();
   });
 
   await step('关闭面板后自定义背景正常显示', async () => {

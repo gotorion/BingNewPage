@@ -77,7 +77,7 @@ describe('normalizeSettings', () => {
     expect(normalizeSettings('broken')).toEqual(createDefaultSettings());
   });
 
-  it('keeps valid fields and clamps image adjustments', () => {
+  it('keeps valid fields and drops legacy image adjustments', () => {
     const result = normalizeSettings({
       schemaVersion: 1,
       appearance: {
@@ -89,11 +89,7 @@ describe('normalizeSettings', () => {
     });
     expect(result.appearance.theme).toBe('dark');
     expect(result.appearance.showShortcuts).toBe(false);
-    expect(result.appearance.background).toEqual({
-      kind: 'bing-daily',
-      overlay: 70,
-      blur: 0,
-    });
+    expect(result.appearance.background).toEqual({ kind: 'bing-daily' });
     expect(result).not.toHaveProperty('search');
     expect(result.shortcuts.source).toBe('manual');
   });
@@ -120,22 +116,11 @@ describe('normalizeSettings', () => {
     expect(result.appearance.background).toEqual({ kind: 'default' });
   });
 
-  it('keeps valid image backgrounds', () => {
-    const result = normalizeSettings({
-      appearance: {
-        background: { kind: 'bing-daily', overlay: 200, blur: 30 },
-      },
-    });
-    expect(result.appearance.background).toEqual({ kind: 'bing-daily', overlay: 70, blur: 20 });
-  });
-
-  it('keeps and clamps the unsplash background', () => {
-    const result = normalizeSettings({
-      appearance: {
-        background: { kind: 'unsplash', overlay: -5, blur: 99 },
-      },
-    });
-    expect(result.appearance.background).toEqual({ kind: 'unsplash', overlay: 0, blur: 20 });
+  it('keeps all valid image background kinds', () => {
+    for (const kind of ['bing-daily', 'unsplash', 'custom']) {
+      const result = normalizeSettings({ appearance: { background: { kind } } });
+      expect(result.appearance.background).toEqual({ kind });
+    }
   });
 });
 

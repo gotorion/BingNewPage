@@ -5,13 +5,6 @@ export const MAX_SHORTCUT_URL_LENGTH = 2048;
 export const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
 export const MAX_IMAGE_DIMENSION = 3840;
 
-export const OVERLAY_DEFAULT = 25;
-export const OVERLAY_MIN = 0;
-export const OVERLAY_MAX = 70;
-export const BLUR_DEFAULT = 8;
-export const BLUR_MIN = 0;
-export const BLUR_MAX = 20;
-
 /** 图片背景加载失败时的兜底纯色背景。 */
 export const FALLBACK_BACKGROUND_COLOR = '#1b2c3d';
 
