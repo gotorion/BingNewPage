@@ -6,6 +6,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from 'react';
+import type { TopSitesState } from '../hooks/useTopSites';
 import type { WallpaperAssets } from '../hooks/useWallpaperAssets';
 import {
   BLUR_DEFAULT,
@@ -45,6 +46,7 @@ interface CustomizePanelProps {
   settings: Settings;
   shortcuts: Shortcut[];
   wallpaper: WallpaperAssets;
+  topSites: TopSitesState;
   onClose: () => void;
   onChangeSettings: (updater: (previous: Settings) => Settings) => void;
   onAddShortcut: () => void;
@@ -70,6 +72,7 @@ export function CustomizePanel({
   settings,
   shortcuts,
   wallpaper,
+  topSites,
   onClose,
   onChangeSettings,
   onAddShortcut,
@@ -182,6 +185,8 @@ export function CustomizePanel({
             <ShortcutsTab
               shortcuts={shortcuts}
               showShortcuts={settings.appearance.showShortcuts}
+              source={settings.shortcuts.source}
+              topSites={topSites}
               onChangeSettings={onChangeSettings}
               onAddShortcut={onAddShortcut}
               onEditShortcut={onEditShortcut}
@@ -640,6 +645,8 @@ function BackgroundTab({
 interface ShortcutsTabProps {
   shortcuts: Shortcut[];
   showShortcuts: boolean;
+  source: Settings['shortcuts']['source'];
+  topSites: TopSitesState;
   onChangeSettings: (updater: (previous: Settings) => Settings) => void;
   onAddShortcut: () => void;
   onEditShortcut: (shortcut: Shortcut) => void;
@@ -650,6 +657,8 @@ interface ShortcutsTabProps {
 function ShortcutsTab({
   shortcuts,
   showShortcuts,
+  source,
+  topSites,
   onChangeSettings,
   onAddShortcut,
   onEditShortcut,
@@ -727,8 +736,66 @@ function ShortcutsTab({
         </button>
       </div>
 
+      <fieldset className="radio-fieldset">
+        <legend className="panel-section__title">主页显示</legend>
+        <label className="radio-row">
+          <input
+            type="radio"
+            name="shortcut-source"
+            checked={source === 'manual'}
+            onChange={() =>
+              onChangeSettings((previous) => ({
+                ...previous,
+                shortcuts: { ...previous.shortcuts, source: 'manual' },
+              }))
+            }
+          />
+          <span>
+            <span className="radio-row__title">我添加的</span>
+            <span className="radio-row__hint">显示下面你自己添加的快捷方式</span>
+          </span>
+        </label>
+        <label className="radio-row">
+          <input
+            type="radio"
+            name="shortcut-source"
+            checked={source === 'frequent'}
+            onChange={() =>
+              onChangeSettings((previous) => ({
+                ...previous,
+                shortcuts: { ...previous.shortcuts, source: 'frequent' },
+              }))
+            }
+          />
+          <span>
+            <span className="radio-row__title">最近使用的</span>
+            <span className="radio-row__hint">显示浏览器最常访问的网站，自动更新</span>
+          </span>
+        </label>
+        {source === 'frequent' && (
+          <div className="shortcuts-source-note" aria-live="polite">
+            {topSites.loading ? (
+              <span>正在读取常访站点…</span>
+            ) : topSites.available ? (
+              topSites.shortcuts.length > 0 ? (
+                <span>已读取 {topSites.shortcuts.length} 个常访站点，主页上不能编辑或删除它们。</span>
+              ) : (
+                <span>浏览器暂时没有常访站点数据，可切回「我添加的」使用自己的列表。</span>
+              )
+            ) : (
+              <>
+                <span>当前环境无法读取常访站点（需要在扩展中打开）。</span>
+                <button type="button" className="btn btn--text btn--small" onClick={topSites.retry}>
+                  重试
+                </button>
+              </>
+            )}
+          </div>
+        )}
+      </fieldset>
+
       <div className="shortcuts-tab__heading">
-        <h3 className="panel-section__title">快捷方式</h3>
+        <h3 className="panel-section__title">我添加的</h3>
         <span className="shortcuts-tab__count" aria-label={`已添加 ${shortcuts.length} 个，最多 ${MAX_SHORTCUTS} 个`}>
           {shortcuts.length} / {MAX_SHORTCUTS}
         </span>

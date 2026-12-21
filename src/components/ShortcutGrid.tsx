@@ -11,6 +11,7 @@ import { MoreIcon, PlusIcon } from './icons';
 interface ShortcutGridProps {
   shortcuts: Shortcut[];
   canAdd: boolean;
+  readOnly?: boolean;
   onAdd: () => void;
   onEdit: (shortcut: Shortcut) => void;
   onRemove: (id: string) => void;
@@ -18,6 +19,7 @@ interface ShortcutGridProps {
 
 interface ShortcutTileProps {
   shortcut: Shortcut;
+  readOnly: boolean;
   menuOpen: boolean;
   onToggleMenu: () => void;
   onCloseMenu: () => void;
@@ -27,6 +29,7 @@ interface ShortcutTileProps {
 
 function ShortcutTile({
   shortcut,
+  readOnly,
   menuOpen,
   onToggleMenu,
   onCloseMenu,
@@ -77,22 +80,24 @@ function ShortcutTile({
         </span>
         <span className="shortcut__title">{shortcut.title}</span>
       </a>
-      <button
-        ref={moreRef}
-        type="button"
-        className="shortcut__more"
-        aria-label={`${shortcut.title} 的选项`}
-        aria-haspopup="menu"
-        aria-expanded={menuOpen}
-        onClick={(event) => {
-          event.preventDefault();
-          event.stopPropagation();
-          onToggleMenu();
-        }}
-      >
-        <MoreIcon size={18} />
-      </button>
-      {menuOpen && (
+      {!readOnly && (
+        <button
+          ref={moreRef}
+          type="button"
+          className="shortcut__more"
+          aria-label={`${shortcut.title} 的选项`}
+          aria-haspopup="menu"
+          aria-expanded={menuOpen}
+          onClick={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            onToggleMenu();
+          }}
+        >
+          <MoreIcon size={18} />
+        </button>
+      )}
+      {menuOpen && !readOnly && (
         <div
           ref={menuRef}
           className="shortcut-menu"
@@ -131,6 +136,7 @@ function ShortcutTile({
 export function ShortcutGrid({
   shortcuts,
   canAdd,
+  readOnly = false,
   onAdd,
   onEdit,
   onRemove,
@@ -165,6 +171,7 @@ export function ShortcutGrid({
           <ShortcutTile
             key={shortcut.id}
             shortcut={shortcut}
+            readOnly={readOnly}
             menuOpen={menuForId === shortcut.id}
             onToggleMenu={() =>
               setMenuForId((current) => (current === shortcut.id ? null : shortcut.id))
@@ -174,7 +181,7 @@ export function ShortcutGrid({
             onRemove={() => onRemove(shortcut.id)}
           />
         ))}
-        {canAdd && (
+        {canAdd && !readOnly && (
           <li className="shortcut-item shortcut-item--add">
             <button
               type="button"

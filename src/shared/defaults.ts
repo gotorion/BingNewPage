@@ -14,6 +14,9 @@ export function createDefaultSettings(): Settings {
     search: {
       openInNewTab: false,
     },
+    shortcuts: {
+      source: 'manual',
+    },
   };
 }
 

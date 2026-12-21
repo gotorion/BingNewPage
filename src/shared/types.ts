@@ -1,6 +1,8 @@
 export type ThemeMode = 'system' | 'light' | 'dark';
 export type ResolvedTheme = 'light' | 'dark';
 
+export type ShortcutSource = 'manual' | 'frequent';
+
 export type GradientId = 'mist' | 'meadow' | 'peach' | 'ocean' | 'dusk' | 'forest';
 
 export interface ImageBackground {
@@ -25,6 +27,9 @@ export interface Settings {
   };
   search: {
     openInNewTab: boolean;
+  };
+  shortcuts: {
+    source: ShortcutSource;
   };
 }
 

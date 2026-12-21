@@ -1849,6 +1849,20 @@ fieldset {
   line-height: 1.5;
 }
 
+.shortcuts-source-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 12px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--color-input-bg);
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
 /* Favicon 回退 */
 
 .favicon {

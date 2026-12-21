@@ -17,6 +17,7 @@ import type {
   ImageBackground,
   Settings,
   Shortcut,
+  ShortcutSource,
   ThemeMode,
 } from './types';
 
@@ -218,6 +219,11 @@ export function normalizeSettings(raw: unknown): Settings {
     typeof search.openInNewTab === 'boolean'
       ? search.openInNewTab
       : defaults.search.openInNewTab;
+  const shortcutsRaw = isRecord(raw.shortcuts) ? raw.shortcuts : {};
+  const source: ShortcutSource =
+    shortcutsRaw.source === 'manual' || shortcutsRaw.source === 'frequent'
+      ? shortcutsRaw.source
+      : defaults.shortcuts.source;
 
   let background: BackgroundSetting = defaults.appearance.background;
   const rawBackground = appearance.background;
@@ -233,6 +239,7 @@ export function normalizeSettings(raw: unknown): Settings {
     schemaVersion: 1,
     appearance: { theme, background, showShortcuts },
     search: { openInNewTab },
+    shortcuts: { source },
   };
 }
 
@@ -293,6 +300,17 @@ function parseStrictSettings(raw: unknown): Result<Settings> {
   if (typeof search.openInNewTab !== 'boolean') {
     return { ok: false, error: '搜索设置无效：打开方式必须是布尔值' };
   }
+  // 兼容旧配置：缺少 shortcuts.source 时按默认值（手动添加）处理。
+  let source: ShortcutSource = createDefaultSettings().shortcuts.source;
+  if (raw.shortcuts !== undefined) {
+    if (!isRecord(raw.shortcuts)) {
+      return { ok: false, error: '快捷方式设置格式不正确' };
+    }
+    if (raw.shortcuts.source !== 'manual' && raw.shortcuts.source !== 'frequent') {
+      return { ok: false, error: '快捷方式来源设置无效' };
+    }
+    source = raw.shortcuts.source;
+  }
   return {
     ok: true,
     value: {
@@ -303,6 +321,7 @@ function parseStrictSettings(raw: unknown): Result<Settings> {
         background: background.value,
       },
       search: { openInNewTab: search.openInNewTab },
+      shortcuts: { source },
     },
   };
 }

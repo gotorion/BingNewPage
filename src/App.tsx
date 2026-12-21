@@ -9,6 +9,7 @@ import { ShortcutDialog } from './components/ShortcutDialog';
 import { ShortcutGrid } from './components/ShortcutGrid';
 import { Toast, type ToastState } from './components/Toast';
 import { useSystemTheme } from './hooks/useSystemTheme';
+import { useTopSites } from './hooks/useTopSites';
 import { useWallpaperAssets } from './hooks/useWallpaperAssets';
 import { localDateKey } from './services/bingWallpaper';
 import { processCustomImage } from './services/imageProcessor';
@@ -259,6 +260,11 @@ export default function App() {
   const background = settings.appearance.background;
   const wallpaper = useWallpaperAssets(background.kind);
   const { refreshCustom } = wallpaper;
+
+  const shortcutSource = settings.shortcuts.source;
+  const topSites = useTopSites(shortcutSource === 'frequent');
+  const frequentMode = shortcutSource === 'frequent';
+  const displayedShortcuts = frequentMode ? topSites.shortcuts : shortcuts;
 
   const media = background.kind !== 'default';
   const ink: 'light' | 'dark' =
@@ -557,8 +563,9 @@ export default function App() {
           />
           {settings.appearance.showShortcuts && (
             <ShortcutGrid
-              shortcuts={shortcuts}
-              canAdd={shortcuts.length < MAX_SHORTCUTS}
+              shortcuts={displayedShortcuts}
+              canAdd={!frequentMode && shortcuts.length < MAX_SHORTCUTS}
+              readOnly={frequentMode}
               onAdd={handleAddShortcut}
               onEdit={handleEditShortcut}
               onRemove={handleRemoveShortcut}
@@ -579,6 +586,7 @@ export default function App() {
           settings={settings}
           shortcuts={shortcuts}
           wallpaper={wallpaper}
+          topSites={topSites}
           onClose={() => setPanelOpen(false)}
           onChangeSettings={updateSettings}
           onAddShortcut={handleAddShortcut}

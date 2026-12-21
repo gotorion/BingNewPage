@@ -98,6 +98,18 @@ describe('normalizeSettings', () => {
       blur: 0,
     });
     expect(result.search.openInNewTab).toBe(true);
+    expect(result.shortcuts.source).toBe('manual');
+  });
+
+  it('normalizes the shortcut source', () => {
+    const result = normalizeSettings({
+      schemaVersion: 1,
+      appearance: {},
+      search: {},
+      shortcuts: { source: 'frequent' },
+    });
+    expect(result.shortcuts.source).toBe('frequent');
+    expect(normalizeSettings({ shortcuts: { source: 'history' } }).shortcuts.source).toBe('manual');
   });
 
   it('drops unknown gradients and invalid theme values', () => {
@@ -197,5 +209,30 @@ describe('import / export', () => {
     if (parsed.ok) {
       expect(new Set(parsed.value.shortcuts.map((item) => item.id)).size).toBe(3);
     }
+  });
+
+  it('round-trips the shortcut source setting', () => {
+    const settings = createDefaultSettings();
+    settings.shortcuts.source = 'frequent';
+    const parsed = parseImportConfig(serializeConfig(settings, createDefaultShortcuts()));
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.value.settings.shortcuts.source).toBe('frequent');
+    }
+  });
+
+  it('accepts legacy configs without shortcut source and rejects invalid source', () => {
+    const settings = createDefaultSettings();
+    const raw = JSON.parse(serializeConfig(settings, createDefaultShortcuts()));
+    delete raw.settings.shortcuts;
+    const legacy = parseImportConfig(JSON.stringify(raw));
+    expect(legacy.ok).toBe(true);
+    if (legacy.ok) {
+      expect(legacy.value.settings.shortcuts.source).toBe('manual');
+    }
+
+    const bad = structuredClone(JSON.parse(serializeConfig(settings, createDefaultShortcuts())));
+    bad.settings.shortcuts = { source: 'history' };
+    expect(parseImportConfig(JSON.stringify(bad)).ok).toBe(false);
   });
 });
