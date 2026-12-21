@@ -33,7 +33,7 @@ import {
 } from './icons';
 import { Modal } from './Modal';
 
-type TabId = 'background' | 'shortcuts' | 'theme' | 'search';
+type TabId = 'background' | 'shortcuts' | 'theme';
 
 interface CustomizePanelProps {
   settings: Settings;
@@ -55,7 +55,6 @@ const TABS: { id: TabId; label: string }[] = [
   { id: 'background', label: '背景' },
   { id: 'shortcuts', label: '快捷方式' },
   { id: 'theme', label: '主题' },
-  { id: 'search', label: '搜索' },
 ];
 
 export function CustomizePanel({
@@ -183,12 +182,6 @@ export function CustomizePanel({
           {activeTab === 'theme' && (
             <ThemeTab
               theme={settings.appearance.theme}
-              onChangeSettings={onChangeSettings}
-            />
-          )}
-          {activeTab === 'search' && (
-            <SearchTab
-              openInNewTab={settings.search.openInNewTab}
               onChangeSettings={onChangeSettings}
             />
           )}
@@ -871,73 +864,6 @@ function ThemeTab({ theme, onChangeSettings }: ThemeTabProps) {
         <span className="theme-note__swatch" aria-hidden="true" />
         <span>当前：{THEME_OPTIONS.find((option) => option.id === theme)?.hint}</span>
       </div>
-    </div>
-  );
-}
-
-/* -------------------------------------------------------------------------- */
-/*                                   搜索                                      */
-/* -------------------------------------------------------------------------- */
-
-interface SearchTabProps {
-  openInNewTab: boolean;
-  onChangeSettings: (updater: (previous: Settings) => Settings) => void;
-}
-
-function SearchTab({ openInNewTab, onChangeSettings }: SearchTabProps) {
-  const setOpenMode = (value: boolean) => {
-    onChangeSettings((previous) => ({
-      ...previous,
-      search: { ...previous.search, openInNewTab: value },
-    }));
-  };
-
-  return (
-    <div className="search-tab">
-      <h3 className="panel-section__title">搜索引擎</h3>
-      <div className="engine-card">
-        <span className="engine-card__mark" aria-hidden="true">
-          b
-        </span>
-        <span className="engine-card__text">
-          <strong>Bing</strong>
-          <span>搜索由 Bing 提供，当前版本固定使用 Bing。</span>
-        </span>
-      </div>
-
-      <fieldset className="radio-fieldset">
-        <legend className="panel-section__title">搜索结果的打开方式</legend>
-        <label className="radio-row">
-          <input
-            type="radio"
-            name="open-in-new-tab"
-            checked={!openInNewTab}
-            onChange={() => setOpenMode(false)}
-          />
-          <span>
-            <span className="radio-row__title">当前标签页</span>
-            <span className="radio-row__hint">默认，和 Chrome 新标签页一致</span>
-          </span>
-        </label>
-        <label className="radio-row">
-          <input
-            type="radio"
-            name="open-in-new-tab"
-            checked={openInNewTab}
-            onChange={() => setOpenMode(true)}
-          />
-          <span>
-            <span className="radio-row__title">新标签页</span>
-            <span className="radio-row__hint">保留当前新标签页，在后台标签中显示结果</span>
-          </span>
-        </label>
-      </fieldset>
-
-      <p className="panel-hint">
-        直接输入以 http:// 或 https:// 开头的网址时会直接打开，不经过搜索。按{' '}
-        <kbd>Ctrl</kbd> + <kbd>K</kbd> 或 <kbd>/</kbd> 可以回到搜索框，<kbd>Esc</kbd> 清空内容。
-      </p>
-      <p className="panel-hint">当前版本不发送搜索建议，输入过程中不会向 Bing 发送半截关键词。</p>
     </div>
   );
 }

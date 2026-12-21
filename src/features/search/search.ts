@@ -8,6 +8,11 @@ export function buildSearchUrl(query: string): string {
   return `${BING_SEARCH_URL}?${params.toString()}`;
 }
 
+/** 在当前标签页打开目标地址。 */
+export function navigateToUrl(url: string): void {
+  window.location.assign(url);
+}
+
 export interface ResolvedInput {
   kind: 'url' | 'search';
   url: string;

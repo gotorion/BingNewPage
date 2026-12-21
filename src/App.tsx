@@ -433,10 +433,7 @@ export default function App() {
       <main className="newtab">
         <div className="newtab__center">
           <BingLogo className="newtab__logo" />
-          <SearchBox
-            openInNewTab={settings.search.openInNewTab}
-            shortcutsEnabled={!anyModalOpen}
-          />
+          <SearchBox shortcutsEnabled={!anyModalOpen} />
           {settings.appearance.showShortcuts && (
             <ShortcutGrid
               shortcuts={displayedShortcuts}

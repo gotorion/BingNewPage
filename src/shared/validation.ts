@@ -203,7 +203,6 @@ export function normalizeSettings(raw: unknown): Settings {
     return defaults;
   }
   const appearance = isRecord(raw.appearance) ? raw.appearance : {};
-  const search = isRecord(raw.search) ? raw.search : {};
 
   const theme: ThemeMode =
     appearance.theme === 'light' || appearance.theme === 'dark' || appearance.theme === 'system'
@@ -213,10 +212,6 @@ export function normalizeSettings(raw: unknown): Settings {
     typeof appearance.showShortcuts === 'boolean'
       ? appearance.showShortcuts
       : defaults.appearance.showShortcuts;
-  const openInNewTab =
-    typeof search.openInNewTab === 'boolean'
-      ? search.openInNewTab
-      : defaults.search.openInNewTab;
   const shortcutsRaw = isRecord(raw.shortcuts) ? raw.shortcuts : {};
   const source: ShortcutSource =
     shortcutsRaw.source === 'manual' || shortcutsRaw.source === 'frequent'
@@ -235,7 +230,6 @@ export function normalizeSettings(raw: unknown): Settings {
   return {
     schemaVersion: 1,
     appearance: { theme, background, showShortcuts },
-    search: { openInNewTab },
     shortcuts: { source },
   };
 }

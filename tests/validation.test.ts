@@ -94,7 +94,7 @@ describe('normalizeSettings', () => {
       overlay: 70,
       blur: 0,
     });
-    expect(result.search.openInNewTab).toBe(true);
+    expect(result).not.toHaveProperty('search');
     expect(result.shortcuts.source).toBe('manual');
   });
 

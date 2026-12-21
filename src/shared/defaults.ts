@@ -11,9 +11,6 @@ export function createDefaultSettings(): Settings {
       background: { kind: 'default' },
       showShortcuts: true,
     },
-    search: {
-      openInNewTab: false,
-    },
     shortcuts: {
       source: 'manual',
     },

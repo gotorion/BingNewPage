@@ -5,11 +5,10 @@ import {
   type FormEvent,
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react';
-import { resolveSearchInput } from '../features/search/search';
+import { navigateToUrl, resolveSearchInput } from '../features/search/search';
 import { CloseIcon, SearchIcon } from './icons';
 
 interface SearchBoxProps {
-  openInNewTab: boolean;
   /** 面板或弹窗打开时暂时关闭全局快捷键。 */
   shortcutsEnabled?: boolean;
 }
@@ -26,12 +25,12 @@ function isEditableTarget(target: EventTarget | null): boolean {
   );
 }
 
-export function SearchBox({ openInNewTab, shortcutsEnabled = true }: SearchBoxProps) {
+export function SearchBox({ shortcutsEnabled = true }: SearchBoxProps) {
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
   const composingRef = useRef(false);
 
-  // 新标签页打开后自动聚焦搜索框，可以立刻打字。
+  // 新标签页加载后自动聚焦搜索框，可以立刻打字。
   useEffect(() => {
     inputRef.current?.focus({ preventScroll: true });
   }, []);
@@ -63,14 +62,6 @@ export function SearchBox({ openInNewTab, shortcutsEnabled = true }: SearchBoxPr
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
   }, [shortcutsEnabled]);
 
-  const navigate = (url: string) => {
-    if (openInNewTab) {
-      window.open(url, '_blank', 'noopener,noreferrer');
-    } else {
-      window.location.assign(url);
-    }
-  };
-
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (composingRef.current) {
@@ -80,7 +71,7 @@ export function SearchBox({ openInNewTab, shortcutsEnabled = true }: SearchBoxPr
     if (!trimmed) {
       return;
     }
-    navigate(resolveSearchInput(trimmed).url);
+    navigateToUrl(resolveSearchInput(trimmed).url);
   };
 
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {

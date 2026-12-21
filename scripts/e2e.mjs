@@ -490,24 +490,6 @@ try {
     await page.screenshot({ path: path.join(artifactsDir, '06-home-custom-image.png') });
   });
 
-  await step('搜索结果改为新标签页打开时 window.open 生效', async () => {
-    const panel = await openPanel();
-    await selectPanelTab(panel, '搜索');
-    await panel.locator('input[name="open-in-new-tab"]').nth(1).check();
-    await closePanel();
-    const input = page.locator('.search__input');
-    await input.fill('测试新标签页打开');
-    const [newPage] = await Promise.all([
-      context.waitForEvent('page'),
-      input.press('Enter'),
-    ]);
-    await newPage.waitForLoadState('domcontentloaded');
-    const opened = new URL(newPage.url());
-    assert.equal(opened.hostname, 'www.bing.com');
-    assert.equal(opened.searchParams.get('q'), '测试新标签页打开');
-    await newPage.close();
-  });
-
   await step('移除自定义图片需要确认，确认后回到默认背景', async () => {
     const panel = await openPanel();
     await panel.getByRole('button', { name: '我的图片', exact: true }).waitFor({ state: 'visible' });

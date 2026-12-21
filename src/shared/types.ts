@@ -20,9 +20,6 @@ export interface Settings {
     background: BackgroundSetting;
     showShortcuts: boolean;
   };
-  search: {
-    openInNewTab: boolean;
-  };
   shortcuts: {
     source: ShortcutSource;
   };
