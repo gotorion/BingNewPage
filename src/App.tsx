@@ -1,41 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BackgroundLayer } from './components/BackgroundLayer';
-import { BingLogo } from './components/BingLogo';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { CustomizeButton } from './components/CustomizeButton';
 import { CustomizePanel } from './components/CustomizePanel';
-import { SearchBox } from './components/SearchBox';
-import { ShortcutDialog } from './components/ShortcutDialog';
-import { ShortcutGrid } from './components/ShortcutGrid';
 import { Toast, type ToastState } from './components/Toast';
 import { useSystemTheme } from './hooks/useSystemTheme';
-import { useTopSites } from './hooks/useTopSites';
 import { useWallpaperAssets } from './hooks/useWallpaperAssets';
 import { processCustomImage } from './services/imageProcessor';
-import {
-  loadData,
-  saveSettings,
-  saveShortcuts,
-  subscribeStorage,
-} from './services/storage';
+import { loadSettings, saveSettings, subscribeStorage } from './services/storage';
 import {
   deleteCustomWallpaper,
   putCustomWallpaper,
 } from './services/wallpaperCache';
-import { MAX_SHORTCUTS } from './shared/constants';
-import { createDefaultSettings, createDefaultShortcuts } from './shared/defaults';
-import type { ResolvedTheme, Settings, Shortcut } from './shared/types';
-import {
-  createId,
-  normalizeSettings,
-  normalizeStoredShortcuts,
-  type ShortcutDraft,
-} from './shared/validation';
-
-type ShortcutDialogState =
-  | { mode: 'add' }
-  | { mode: 'edit'; shortcut: Shortcut }
-  | null;
+import { createDefaultSettings } from './shared/defaults';
+import type { Settings } from './shared/types';
+import { normalizeSettings } from './shared/validation';
 
 type ConfirmState = 'remove-custom' | null;
 
@@ -44,14 +23,11 @@ const SETTINGS_SAVE_DEBOUNCE_MS = 150;
 export default function App() {
   const systemTheme = useSystemTheme();
   const [settings, setSettings] = useState<Settings>(() => createDefaultSettings());
-  const [shortcuts, setShortcuts] = useState<Shortcut[]>(() => createDefaultShortcuts());
   const [panelOpen, setPanelOpen] = useState(false);
-  const [shortcutDialog, setShortcutDialog] = useState<ShortcutDialogState>(null);
   const [confirm, setConfirm] = useState<ConfirmState>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
 
   const settingsRef = useRef(settings);
-  const shortcutsRef = useRef(shortcuts);
   const pendingSettingsRef = useRef<Settings | null>(null);
   const saveTimerRef = useRef<number | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -87,14 +63,12 @@ export default function App() {
     let cancelled = false;
     void (async () => {
       try {
-        const data = await loadData();
+        const loaded = await loadSettings();
         if (cancelled) {
           return;
         }
-        settingsRef.current = data.settings;
-        shortcutsRef.current = data.shortcuts;
-        setSettings(data.settings);
-        setShortcuts(data.shortcuts);
+        settingsRef.current = loaded;
+        setSettings(loaded);
       } catch (error) {
         console.error('读取本地设置失败', error);
         if (!cancelled) {
@@ -116,13 +90,6 @@ export default function App() {
         if (JSON.stringify(next) !== JSON.stringify(settingsRef.current)) {
           settingsRef.current = next;
           setSettings(next);
-        }
-      }
-      if ('shortcuts' in changes && changes.shortcuts !== undefined) {
-        const next = normalizeStoredShortcuts(changes.shortcuts) ?? createDefaultShortcuts();
-        if (JSON.stringify(next) !== JSON.stringify(shortcutsRef.current)) {
-          shortcutsRef.current = next;
-          setShortcuts(next);
         }
       }
     });
@@ -207,50 +174,21 @@ export default function App() {
     };
   }, [flushSettingsSave]);
 
-  const persistShortcuts = useCallback(
-    async (next: Shortcut[]) => {
-      try {
-        await saveShortcuts(next);
-      } catch (error) {
-        console.error('保存快捷方式失败', error);
-        showToast('快捷方式未保存，请检查浏览器存储权限', 'error');
-      }
-    },
-    [showToast],
-  );
-
-  const applyShortcuts = useCallback(
-    (next: Shortcut[]) => {
-      shortcutsRef.current = next;
-      setShortcuts(next);
-      void persistShortcuts(next);
-    },
-    [persistShortcuts],
-  );
-
   /* -------------------------------- 主题与背景 ------------------------------ */
 
-  const resolvedTheme: ResolvedTheme =
-    settings.appearance.theme === 'system' ? systemTheme : settings.appearance.theme;
-
   useEffect(() => {
-    document.documentElement.dataset.theme = resolvedTheme;
-    document.documentElement.style.setProperty('color-scheme', resolvedTheme);
-  }, [resolvedTheme]);
+    document.documentElement.dataset.theme = systemTheme;
+    document.documentElement.style.setProperty('color-scheme', systemTheme);
+  }, [systemTheme]);
 
   const background = settings.appearance.background;
   const wallpaper = useWallpaperAssets(background.kind);
   const { refreshCustom } = wallpaper;
 
-  const shortcutSource = settings.shortcuts.source;
-  const topSites = useTopSites(shortcutSource === 'frequent');
-  const frequentMode = shortcutSource === 'frequent';
-  const displayedShortcuts = frequentMode ? topSites.shortcuts : shortcuts;
-
   const media = background.kind !== 'default';
   const ink: 'light' | 'dark' =
     background.kind === 'default'
-      ? resolvedTheme === 'dark'
+      ? systemTheme === 'dark'
         ? 'light'
         : 'dark'
       : 'light';
@@ -263,72 +201,6 @@ export default function App() {
         : background.kind === 'custom'
           ? wallpaper.customUrl
           : null;
-
-  const anyModalOpen = panelOpen || shortcutDialog !== null || confirm !== null;
-
-  /* -------------------------------- 快捷方式 -------------------------------- */
-
-  const handleAddShortcut = useCallback(() => {
-    setShortcutDialog({ mode: 'add' });
-  }, []);
-
-  const handleEditShortcut = useCallback((shortcut: Shortcut) => {
-    setShortcutDialog({ mode: 'edit', shortcut });
-  }, []);
-
-  const handleSubmitShortcut = useCallback(
-    (draft: ShortcutDraft) => {
-      if (!shortcutDialog) {
-        return;
-      }
-      let next: Shortcut[];
-      if (shortcutDialog.mode === 'add') {
-        if (shortcutsRef.current.length >= MAX_SHORTCUTS) {
-          showToast(`最多只能添加 ${MAX_SHORTCUTS} 个快捷方式`, 'error');
-          return;
-        }
-        next = [...shortcutsRef.current, { id: createId(), ...draft }];
-      } else {
-        const targetId = shortcutDialog.shortcut.id;
-        next = shortcutsRef.current.map((shortcut) =>
-          shortcut.id === targetId ? { ...shortcut, ...draft } : shortcut,
-        );
-      }
-      applyShortcuts(next);
-      setShortcutDialog(null);
-      showToast(shortcutDialog.mode === 'add' ? '已添加快捷方式' : '快捷方式已更新');
-    },
-    [applyShortcuts, shortcutDialog, showToast],
-  );
-
-  const handleRemoveShortcut = useCallback(
-    (id: string) => {
-      const next = shortcutsRef.current.filter((shortcut) => shortcut.id !== id);
-      if (next.length !== shortcutsRef.current.length) {
-        applyShortcuts(next);
-      }
-    },
-    [applyShortcuts],
-  );
-
-  const handleReorderShortcuts = useCallback(
-    (fromIndex: number, toIndex: number) => {
-      const next = [...shortcutsRef.current];
-      if (
-        fromIndex === toIndex ||
-        fromIndex < 0 ||
-        toIndex < 0 ||
-        fromIndex >= next.length ||
-        toIndex >= next.length
-      ) {
-        return;
-      }
-      const [moved] = next.splice(fromIndex, 1);
-      next.splice(toIndex, 0, moved);
-      applyShortcuts(next);
-    },
-    [applyShortcuts],
-  );
 
   /* ------------------------------- 自定义图片 ------------------------------- */
 
@@ -434,56 +306,20 @@ export default function App() {
     >
       <BackgroundLayer background={background} imageUrl={imageUrl} />
 
-      <main className="newtab">
-        <div className="newtab__center">
-          <BingLogo className="newtab__logo" />
-          <SearchBox shortcutsEnabled={!anyModalOpen} />
-          {settings.appearance.showShortcuts && (
-            <ShortcutGrid
-              shortcuts={displayedShortcuts}
-              canAdd={!frequentMode && shortcuts.length < MAX_SHORTCUTS}
-              readOnly={frequentMode}
-              onAdd={handleAddShortcut}
-              onEdit={handleEditShortcut}
-              onRemove={handleRemoveShortcut}
-            />
-          )}
-        </div>
-      </main>
-
       {attribution}
 
-      <CustomizeButton
-        onClick={() => setPanelOpen(true)}
-        expanded={panelOpen}
-      />
+      <CustomizeButton onClick={() => setPanelOpen(true)} expanded={panelOpen} />
 
       {panelOpen && (
         <CustomizePanel
           settings={settings}
-          shortcuts={shortcuts}
           wallpaper={wallpaper}
-          topSites={topSites}
           onClose={() => setPanelOpen(false)}
           onChangeSettings={updateSettings}
-          onAddShortcut={handleAddShortcut}
-          onEditShortcut={handleEditShortcut}
-          onRemoveShortcut={handleRemoveShortcut}
-          onReorderShortcuts={handleReorderShortcuts}
           onUploadImage={handleUploadImage}
           onRequestRemoveCustomImage={() => setConfirm('remove-custom')}
           onRetryBing={wallpaper.retryBing}
           onShuffleUnsplash={wallpaper.shuffleUnsplash}
-        />
-      )}
-
-      {shortcutDialog && (
-        <ShortcutDialog
-          key={shortcutDialog.mode === 'edit' ? shortcutDialog.shortcut.id : 'new-shortcut'}
-          mode={shortcutDialog.mode}
-          initial={shortcutDialog.mode === 'edit' ? shortcutDialog.shortcut : undefined}
-          onSubmit={handleSubmitShortcut}
-          onClose={() => setShortcutDialog(null)}
         />
       )}
 

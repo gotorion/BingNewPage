@@ -124,42 +124,35 @@
   <body>
     <main>
       <h1>BingNewPage 隐私政策</h1>
-      <p class="meta">生效日期：2026 年 12 月 16 日 · 适用于 BingNewPage 浏览器扩展</p>
+      <p class="meta">生效日期：2026 年 12 月 21 日 · 适用于 BingNewPage 浏览器扩展</p>
 
       <div class="card">
         <p>
-          BingNewPage（以下简称“本扩展”）是一个独立项目，用于把 Microsoft Edge
-          的新标签页替换为简洁的 Chrome 风格页面，并提供 Bing 搜索、快捷方式、背景和主题自定义。
-          本扩展不是 Microsoft、Bing 或 Google 的官方产品。
+          BingNewPage（以下简称“本扩展”）是一个独立项目，用于把 Microsoft Edge 的新标签页替换为
+          一个极简页面：只显示背景图片、图片来源署名和右下角的设置按钮。本扩展不是 Microsoft 或 Bing 的官方产品。
         </p>
         <p>
           <strong>简要说明：本扩展的开发者不收集、上传、出售或共享你的个人数据。</strong>
-          没有账号系统，没有统计分析，没有广告，也没有设备标识。设置、快捷方式和上传的图片都只保存在你的设备上。
+          没有账号系统，没有统计分析，没有广告，也没有设备标识。背景设置和上传的图片都只保存在你的设备上。
         </p>
       </div>
 
       <h2>1. 保存在你设备上的数据</h2>
       <ul>
-        <li><strong>设置与快捷方式：</strong>主题、背景选择、搜索偏好，以及快捷方式的名称和网址，保存在浏览器的 <code>chrome.storage.local</code> 中。</li>
+        <li><strong>背景设置：</strong>当前选择的背景类型保存在浏览器的 <code>chrome.storage.local</code> 中。</li>
         <li><strong>自定义图片与壁纸缓存：</strong>你上传的背景图片会先在浏览器本地压缩，再保存到浏览器的 IndexedDB；选择 Bing 每日一图或 Unsplash 精选图时，图片也会缓存在 IndexedDB。</li>
-        <li><strong>导出配置：</strong>只有你主动点击“导出配置”时，浏览器才会生成一个 JSON 文件并保存到你选择的位置。该文件只包含设置和快捷方式，不包含上传的图片。</li>
-        <li>上述数据只存在于当前浏览器配置目录，不会同步到开发者或任何第三方服务器。卸载扩展、重置扩展数据或使用“恢复默认”会删除这些本地数据（“恢复默认”只删除扩展自己的存储）。</li>
+        <li>上述数据只存在于当前浏览器配置目录，不会同步到开发者或任何第三方服务器。卸载扩展或重置扩展数据会删除这些本地数据。</li>
       </ul>
 
       <h2>2. 网络请求与第三方服务</h2>
-      <p>除下面说明的情况外，本扩展不会主动发起网络请求：</p>
+      <p>默认纯色背景不发出任何网络请求。只有你主动选择对应的图片背景时，才会发生下面这些请求：</p>
       <ul>
-        <li><strong>搜索：</strong>当你在搜索框输入内容并按 <code>Enter</code> 提交搜索时，浏览器会跳转到 <code>www.bing.com</code> 的搜索结果页。搜索关键词由 Bing 处理，适用 Microsoft 的隐私声明。本扩展不会在输入过程中发送搜索建议或半截关键词。</li>
-        <li><strong>Bing 每日一图：</strong>当你主动选择“Bing 每日一图”作为背景时，本扩展会请求 <code>www.bing.com</code> 的公开每日图片接口和对应图片，并在本机缓存，缓存最多保留最近 3 张。该请求设置为不携带登录凭据。它是可选背景；选择默认纯色背景时不会发起该请求。</li>
-        <li><strong>Unsplash 精选图：</strong>当你主动选择“Unsplash 精选图”作为背景时，本扩展会从一组精选的 <code>images.unsplash.com</code> 图片直链下载一张图片并在本机缓存，点击“换一张”会重新随机选取。该来源不需要账号或 API Key，请求不携带登录凭据。它是可选背景；选择默认纯色背景时不会发起该请求。</li>
-        <li><strong>最近使用的快捷方式：</strong>只有当你主动把主页快捷方式切换为“最近使用的”时，本扩展才会通过浏览器的 <code>topSites</code> 接口读取你最常访问的站点列表并显示在新标签页上。它不读取浏览历史，也不会把这些站点发送给开发者或任何第三方。切回“我添加的”后即不再使用。</li>
-        <li><strong>网站图标（favicon）：</strong>快捷方式图标通过浏览器本地的 <code>_favicon</code> 接口获取，由浏览器处理。本扩展不会把你的快捷方式网址发送给第三方图标服务。</li>
+        <li><strong>Bing 每日一图：</strong>当你选择“Bing 每日一图”作为背景时，本扩展会请求 <code>www.bing.com</code> 的公开每日图片接口和对应图片，并在本机缓存，缓存最多保留最近 3 张。该请求设置为不携带登录凭据。它是可选背景。</li>
+        <li><strong>Unsplash 精选图：</strong>当你选择“Unsplash 精选图”作为背景时，本扩展会从一组精选的 <code>images.unsplash.com</code> 图片直链下载一张图片并在本机缓存，点击“换一张”会重新随机选取。该来源不需要账号或 API Key，请求不携带登录凭据。它是可选背景。</li>
       </ul>
       <p>
-        当你通过本扩展访问 Bing 时，Microsoft 可能按其隐私声明处理标准的网络信息（例如 IP 地址、浏览器标头等）。
+        图片来源页面由浏览器在你点击左下角署名时打开，适用对应网站的隐私声明。
         本扩展的开发者不运营任何服务器，也不会收到或保存这些请求的内容。
-        Bing 如何处理数据请参阅
-        <a href="https://privacy.microsoft.com/zh-cn/privacystatement" rel="noreferrer">Microsoft 隐私声明</a>。
       </p>
 
       <h2>3. 权限及用途</h2>
@@ -173,15 +166,7 @@
         <tbody>
           <tr>
             <td><code>storage</code></td>
-            <td>在本机保存外观设置、搜索偏好和快捷方式。</td>
-          </tr>
-          <tr>
-            <td><code>favicon</code></td>
-            <td>通过浏览器本地接口显示快捷方式的站点图标；取不到时显示首字母方块。</td>
-          </tr>
-          <tr>
-            <td><code>topSites</code></td>
-            <td>仅在你主动把主页快捷方式切换为“最近使用的”时，读取浏览器最常访问的站点列表；不读取浏览历史，不上传数据。</td>
+            <td>在本机保存背景设置。</td>
           </tr>
           <tr>
             <td><code>https://www.bing.com/*</code><br /><code>https://cn.bing.com/*</code></td>
@@ -197,10 +182,10 @@
           </tr>
         </tbody>
       </table>
-      <p>本扩展不请求 <code>tabs</code>、<code>history</code>、<code>bookmarks</code>、<code>cookies</code> 或 <code>&lt;all_urls&gt;</code> 权限，不读取你的浏览历史、书签、其他网站内容或其它扩展的数据。</p>
+      <p>本扩展不请求 <code>tabs</code>、<code>history</code>、<code>bookmarks</code>、<code>cookies</code>、<code>topSites</code>、<code>favicon</code> 或 <code>&lt;all_urls&gt;</code> 权限，不读取你的浏览历史、书签、常访站点或其他网站内容。</p>
 
       <h2>4. 数据共享与出售</h2>
-      <p>本扩展不会出售、出租或共享你的个人数据给开发者或第三方。除上面第 2 节中由浏览器直接发往 Bing 的搜索或图片请求外，本扩展不会传输你的数据。</p>
+      <p>本扩展不会出售、出租或共享你的个人数据给开发者或第三方。除上面第 2 节中由浏览器直接发往图片来源的请求外，本扩展不会传输你的数据。</p>
 
       <h2>5. 儿童隐私</h2>
       <p>本扩展不面向 13 岁以下儿童，也不会有意收集儿童的个人信息。</p>

@@ -9,7 +9,7 @@
 ## 1. 注册开发者账号（只需一次）
 
 1. 打开 [Partner Center 的 Edge 开发者入口](https://partner.microsoft.com/dashboard/microsoftedge/overview)，用你的 Microsoft 账号登录。
-2. 按页面提示加入 Microsoft Edge 计划（若找不到入口：账号设置 → Programs → Microsoft Edge → 开始使用）。用个人 GitHub 账号登录也可以，Partner Center 会创建一个 Microsoft 账号。
+2. 按页面提示加入 Microsoft Edge 计划。用个人 GitHub 账号登录也可以，Partner Center 会创建一个 Microsoft 账号。
 3. 填写开发者信息并同意开发者协议。向 Edge 计划提交扩展**不收注册费**，具体资料以 Partner Center 页面为准。
 
 ## 2. 准备可直接上传的扩展包
@@ -53,13 +53,7 @@ icons/icon16.png, icon32.png, icon48.png, icon128.png
 | 小型促销磁贴 | 440×280，可选 | 未生成，可自行制作后上传 |
 | 大型促销磁贴 | 1400×560，可选 | 未生成，可自行制作后上传 |
 
-商店截图顺序建议：
-
-1. `01-home-with-shortcuts.png` — 主页
-2. `02-customize-panel.png` — 自定义面板
-3. `03-bing-daily-wallpaper.png` — Bing 每日一图
-4. `04-custom-background.png` — 上传自定义背景
-5. `05-dark-theme.png` — 深色主题
+商店截图建议展示：默认纯色主页、Bing 每日一图、Unsplash 精选图、上传自定义背景、设置面板。
 
 重新生成素材和上传包：
 
@@ -90,7 +84,7 @@ python scripts/prepare-store-assets.py
 3. 上传 `release/BingNewPage-0.1.0.zip`，等待页面校验通过。
 4. **可用性 / Availability**：先选 `Public`，市场选「所有市场」（或至少选中国和你想发布的市场）。
 5. **属性 / Properties**：
-   - 类别：建议「搜索工具 / Search Tools」或「效率 / Productivity」
+   - 类别：建议「效率 / Productivity」或「个性化 / Personalization」
    - 网站：可填 `https://github.com/gotorion/BingNewPage`
    - 支持联系人：可填 `https://github.com/gotorion/BingNewPage/issues`
    - 成人内容：否
@@ -105,7 +99,7 @@ python scripts/prepare-store-assets.py
 ### 单一用途说明
 
 ```text
-BingNewPage 的唯一用途是替换 Microsoft Edge 的默认新标签页，提供 Chrome 风格的简洁主页：Bing 搜索入口、用户自定义的快捷方式，以及可选的背景和主题自定义。所有设置、快捷方式和自定义图片都保存在用户本机。
+BingNewPage 的唯一用途是替换 Microsoft Edge 的默认新标签页，提供一个只显示背景图片和设置按钮的极简页面。用户可以选择 Bing 每日一图、Unsplash 精选图或上传自己的图片作为背景。所有设置和图片都保存在用户本机。
 ```
 
 ### 权限理由
@@ -113,19 +107,7 @@ BingNewPage 的唯一用途是替换 Microsoft Edge 的默认新标签页，提�
 `storage`：
 
 ```text
-在本机保存用户的主题和背景选择、搜索偏好以及快捷方式的名称和网址。不同步到开发者服务器。
-```
-
-`favicon`：
-
-```text
-通过浏览器本地的 _favicon 接口显示用户添加的快捷方式站点图标；取不到图标时显示首字母方块，不请求第三方图标服务。
-```
-
-`topSites`：
-
-```text
-仅在用户主动把主页快捷方式切换为“最近使用的”时，读取浏览器最常访问的站点列表并显示在新标签页上；不读取浏览历史，不上传或发送任何数据。用户切回“我添加的”后不再使用。
+在本机保存用户的背景选择。不同步到开发者服务器。
 ```
 
 `https://www.bing.com/*` 和 `https://cn.bing.com/*`：
@@ -153,8 +135,8 @@ chrome_url_overrides.newtab 让扩展页面替代默认新标签页。
 ### 数据使用
 
 - 本扩展的开发者不收集个人数据，不接统计 SDK，不出售数据。
-- 用户主动提交搜索时，搜索词由浏览器交给 Bing 处理；Bing 每日一图会访问 Bing 的公开图片接口，Unsplash 精选图会访问 Unsplash 的图片直链。详情见隐私政策第 2 节。
-- 在表单中如询问是否访问、收集或传输个人信息，建议按「扩展会把用户主动提交的搜索词交给 Bing 处理」如实说明，并填写隐私政策 URL。
+- Bing 每日一图会访问 Bing 的公开图片接口，Unsplash 精选图会访问 Unsplash 的图片直链。详情见隐私政策第 2 节。
+- 不读取浏览历史、书签或常访站点；不请求第三方图标服务。
 - 隐私政策 URL：`https://gotorion.github.io/BingNewPage/privacy.html`
 
 ## 7. 商店一览文案（简体中文）
@@ -166,23 +148,24 @@ chrome_url_overrides.newtab 让扩展页面替代默认新标签页。
 **搜索词（可选）**：
 
 ```text
-新标签页, Bing, Chrome 风格, 快捷方式, 每日壁纸, 背景自定义, 效率
+新标签页, 壁纸, Bing, Unsplash, 每日壁纸, 背景自定义, 极简, 效率
 ```
 
 **详细说明（可粘贴，约 400 字，满足至少 250 字的要求）**：
 
 ```text
-BingNewPage 是一个 Chrome 风格的新标签页扩展，把简洁干净的布局和 Bing 搜索带到你的 Microsoft Edge 新标签页。
+BingNewPage 是一个极简的新标签页扩展，把你的 Microsoft Edge 新标签页变成一张干干净净的壁纸页。
 
-打开新标签页，你会看到一个熟悉的界面：居中的 Bing 字标和搜索框、一排可自定义的快捷方式，以及右下角的“自定义新标签页”按钮。没有资讯流、广告或多余打扰。
+打开新标签页，你只会看到背景图片、左下角的图片来源署名，以及右下角的“自定义新标签页”按钮。没有搜索框、快捷方式、时钟、天气或资讯流。
 
 主要功能：
-• 使用 Bing 搜索；输入以 http:// 或 https:// 开头的网址时会直接打开。
-• 添加、编辑、移除和拖动排序快捷方式，最多 10 个；站点图标取不到时自动用首字母方块代替。也可切换为显示浏览器“最近使用的”常访站点。
-• 自定义外观：默认纯色背景、Bing 每日一图、Unsplash 精选图，或上传自己的图片；图片按原样显示。
-• 在浅色、深色或跟随系统主题之间切换。
+• 默认纯色背景跟随系统浅色/深色主题，不发出任何网络请求。
+• Bing 每日一图：联网获取每日图片并缓存在本机，失败时自动使用缓存或备用背景。
+• Unsplash 精选图：从精选图片直链随机取一张并缓存，可点“换一张”切换，不需要账号或 API Key。
+• 上传自己的图片：支持 JPG/PNG/WebP，最大 20MB，上传前在浏览器本地压缩，只保存在本机。
+• 图片按原样显示，不提供遮罩或模糊调节。
 
-所有设置、快捷方式和上传的图片默认保存在本机；没有账号系统，没有统计，也没有广告。BingNewPage 是独立项目，不是微软官方扩展。
+所有设置和图片都保存在本机；没有账号系统，没有统计，也没有广告。BingNewPage 是独立项目，不是微软官方扩展。
 ```
 
 **扩展徽标**：上传 `store/logo-300.png`。
@@ -194,13 +177,12 @@ BingNewPage 是一个 Chrome 风格的新标签页扩展，把简洁干净的布
 ```text
 测试不需要任何账号、登录或特殊权限。
 
-1. 在 Edge 的扩展管理中加载或安装扩展后，按 Ctrl+T 新建标签页，应显示 BingNewPage 页面（Bing 字标、搜索框、一条预置的 Bing 快捷方式和右下角的“自定义新标签页”按钮）。
-2. 搜索框会自动聚焦。输入中英文关键词后按 Enter 应跳转到 Bing 搜索结果；输入以 https:// 开头的地址（例如 https://example.com）会直接打开。
-3. 点击“添加快捷方式”可添加快捷方式，名称留空时使用域名，网址缺少协议时自动补为 https://。悬停图标后的三点菜单可修改或移除；打开右下角面板的“快捷方式”标签页可拖动排序。
-4. 右下角面板可测试：背景（默认、Bing 每日一图、Unsplash 精选图、上传本地图片）、快捷方式（显示开关、我添加的/最近使用的来源切换、列表增删改排序）、主题（浅色/深色/跟随系统）。
-5. “Bing 每日一图”会访问 https://www.bing.com 的公开每日图片接口，“Unsplash 精选图”会访问 https://images.unsplash.com 下载精选图片，均需要网络；获取失败时自动使用备用纯色背景。选择默认纯色背景时不会发起任何外部网络请求。
-6. 在“快捷方式”里切换到“最近使用的”，主页显示浏览器最常访问的站点；该只读列表不可编辑或删除，切回“我添加的”后恢复自己的列表。
-6. 上传图片仅在浏览器本地处理（支持 JPG/PNG/WebP，最大 20MB），保存在 IndexedDB。默认配置是跟随系统主题的纯色背景。
+1. 在 Edge 的扩展管理中加载或安装扩展后，按 Ctrl+T 新建标签页，应显示 BingNewPage 页面：只有背景、左下角署名（图片背景时）和右下角的“自定义新标签页”按钮，没有搜索框或快捷方式。
+2. 右下角按钮可打开设置面板，里面只有背景设置：默认、Bing 每日一图、Unsplash 精选图、上传本地图片。按 Esc 可关闭面板并把焦点还给设置按钮。
+3. “Bing 每日一图”会访问 https://www.bing.com 的公开每日图片接口，“Unsplash 精选图”会访问 https://images.unsplash.com 下载精选图片，均需要网络；获取失败时自动使用备用纯色背景。选择默认纯色背景时不会发起任何外部网络请求。
+4. 上传图片仅在浏览器本地处理（支持 JPG/PNG/WebP，最大 20MB），保存在 IndexedDB；损坏文件会给出错误提示且不影响原背景。
+5. 主题固定跟随系统浅色/深色设置；设置面板和弹窗配色会随之变化。
+6. 360px 窄屏下设置按钮和面板仍可用，页面无横向溢出。
 ```
 
 ## 9. 提交后

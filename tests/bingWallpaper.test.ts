@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { localDateKey, parseBingResponse } from '../src/services/bingWallpaper';
-import { getFallbackVisual } from '../src/services/favicon';
 
 describe('parseBingResponse', () => {
   it('extracts title, copyright, source link and absolute image URL', () => {
@@ -45,19 +44,5 @@ describe('localDateKey', () => {
   it('formats a local date as YYYY-MM-DD', () => {
     expect(localDateKey(new Date(2026, 11, 16, 23, 59))).toBe('2026-12-16');
     expect(localDateKey(new Date(2027, 0, 1, 0, 0))).toBe('2027-01-01');
-  });
-});
-
-describe('favicon fallback', () => {
-  it('builds a stable colored letter tile', () => {
-    const first = getFallbackVisual('github', 'https://github.com/');
-    const second = getFallbackVisual('github', 'https://github.com/');
-    expect(first).toEqual(second);
-    expect(first.letter).toBe('G');
-    expect(first.background).toMatch(/^hsl\(/);
-  });
-
-  it('keeps CJK characters as the letter', () => {
-    expect(getFallbackVisual('知乎', 'https://zhihu.com/').letter).toBe('知');
   });
 });

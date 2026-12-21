@@ -1,21 +1,12 @@
-import { createDefaultShortcuts } from '../shared/defaults';
-import type { Settings, Shortcut } from '../shared/types';
-import { normalizeSettings, normalizeStoredShortcuts } from '../shared/validation';
-
-export interface StoredData {
-  settings: Settings;
-  shortcuts: Shortcut[];
-}
+import type { Settings } from '../shared/types';
+import { normalizeSettings } from '../shared/validation';
 
 export interface StorageChanges {
   settings?: unknown;
-  shortcuts?: unknown;
 }
 
 const SETTINGS_KEY = 'settings';
-const SHORTCUTS_KEY = 'shortcuts';
 const FALLBACK_SETTINGS_KEY = 'bingnewpage:settings';
-const FALLBACK_SHORTCUTS_KEY = 'bingnewpage:shortcuts';
 const FALLBACK_EVENT = 'bingnewpage:storage';
 
 function hasChromeStorage(): boolean {
@@ -43,29 +34,14 @@ function notifyFallback(changes: StorageChanges): void {
   window.dispatchEvent(new CustomEvent<StorageChanges>(FALLBACK_EVENT, { detail: changes }));
 }
 
-export async function loadData(): Promise<StoredData> {
+export async function loadSettings(): Promise<Settings> {
   if (hasChromeStorage()) {
-    const raw = await chrome.storage.local.get([SETTINGS_KEY, SHORTCUTS_KEY]);
-    const settings = normalizeSettings(raw[SETTINGS_KEY]);
-    const normalizedShortcuts = normalizeStoredShortcuts(raw[SHORTCUTS_KEY]);
-    const shortcuts =
-      raw[SHORTCUTS_KEY] === undefined || normalizedShortcuts === null
-        ? createDefaultShortcuts()
-        : normalizedShortcuts;
-    return { settings, shortcuts };
+    const raw = await chrome.storage.local.get([SETTINGS_KEY]);
+    return normalizeSettings(raw[SETTINGS_KEY]);
   }
 
   // 普通网页里运行（vite dev / 测试）时的本地存储后备，方便预览界面。
-  const rawSettings = readFallback(FALLBACK_SETTINGS_KEY);
-  const rawShortcuts = readFallback(FALLBACK_SHORTCUTS_KEY);
-  const normalizedShortcuts = normalizeStoredShortcuts(rawShortcuts);
-  return {
-    settings: normalizeSettings(rawSettings),
-    shortcuts:
-      rawShortcuts === undefined || normalizedShortcuts === null
-        ? createDefaultShortcuts()
-        : normalizedShortcuts,
-  };
+  return normalizeSettings(readFallback(FALLBACK_SETTINGS_KEY));
 }
 
 export async function saveSettings(settings: Settings): Promise<void> {
@@ -75,15 +51,6 @@ export async function saveSettings(settings: Settings): Promise<void> {
   }
   writeFallback(FALLBACK_SETTINGS_KEY, settings);
   notifyFallback({ settings });
-}
-
-export async function saveShortcuts(shortcuts: Shortcut[]): Promise<void> {
-  if (hasChromeStorage()) {
-    await chrome.storage.local.set({ [SHORTCUTS_KEY]: shortcuts });
-    return;
-  }
-  writeFallback(FALLBACK_SHORTCUTS_KEY, shortcuts);
-  notifyFallback({ shortcuts });
 }
 
 /**
@@ -96,19 +63,10 @@ export function subscribeStorage(listener: (changes: StorageChanges) => void): (
       changes: Record<string, chrome.storage.StorageChange>,
       areaName: string,
     ): void => {
-      if (areaName !== 'local') {
+      if (areaName !== 'local' || !(SETTINGS_KEY in changes)) {
         return;
       }
-      const next: StorageChanges = {};
-      if (SETTINGS_KEY in changes) {
-        next.settings = changes[SETTINGS_KEY].newValue;
-      }
-      if (SHORTCUTS_KEY in changes) {
-        next.shortcuts = changes[SHORTCUTS_KEY].newValue;
-      }
-      if ('settings' in next || 'shortcuts' in next) {
-        listener(next);
-      }
+      listener({ settings: changes[SETTINGS_KEY].newValue });
     };
     chrome.storage.onChanged.addListener(handler);
     return () => chrome.storage.onChanged.removeListener(handler);

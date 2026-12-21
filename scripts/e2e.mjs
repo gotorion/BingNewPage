@@ -60,7 +60,6 @@ async function step(name, fn) {
 
 function attachErrorListeners(target) {
   target.on('pageerror', (error) => {
-    // Edge 会在我们 stub 的 bing.com 页面注入自己的脚本并抛出 _G 错误，与本扩展无关。
     if (!target.url().startsWith('chrome-extension://')) {
       return;
     }
@@ -76,7 +75,7 @@ function attachErrorListeners(target) {
 }
 
 async function getStorage() {
-  return page.evaluate(() => chrome.storage.local.get(['settings', 'shortcuts']));
+  return page.evaluate(() => chrome.storage.local.get(['settings']));
 }
 
 async function waitForStorage(check, description, timeout = 5000) {
@@ -106,18 +105,15 @@ async function closePanel() {
   await panelLocator().waitFor({ state: 'detached' });
 }
 
-async function selectPanelTab(panel, name) {
-  await panel.getByRole('tab', { name, exact: true }).click();
-}
-
-async function addShortcutViaDialog(name, url) {
-  await page.locator('.shortcut--add').click();
-  const dialog = page.getByRole('dialog', { name: '添加快捷方式' });
-  await dialog.waitFor({ state: 'visible' });
-  await dialog.locator('#shortcut-title-input').fill(name);
-  await dialog.locator('#shortcut-url-input').fill(url);
-  await dialog.getByRole('button', { name: '添加', exact: true }).click();
-  await dialog.waitFor({ state: 'detached' });
+async function waitForImageLoaded() {
+  await page.waitForFunction(
+    () => {
+      const img = document.querySelector('.background-layer__image');
+      return img && img.complete && img.naturalWidth > 0;
+    },
+    null,
+    { timeout: 15000 },
+  );
 }
 
 try {
@@ -130,22 +126,6 @@ try {
   const newtabUrl = `chrome-extension://${extensionId}/newtab.html`;
   console.log(`Edge ${context.browser()?.version() ?? ''}，扩展 ${extensionId}`);
 
-  // 搜索跳转用本地响应验证 URL，不依赖外网搜索结果页面。
-  await context.route('https://www.bing.com/search**', (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: 'text/html; charset=utf-8',
-      body: '<!doctype html><html><head><title>Bing 搜索结果</title></head><body>stub search</body></html>',
-    }),
-  );
-  await context.route('https://example.com/**', (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: 'text/html; charset=utf-8',
-      body: '<!doctype html><html><head><title>Example</title></head><body>stub example</body></html>',
-    }),
-  );
-
   page = await context.newPage();
   attachErrorListeners(page);
   const httpRequests = [];
@@ -156,69 +136,29 @@ try {
   });
 
   console.log('\n初始页面');
-  await step('默认主页加载完成并自动聚焦搜索框', async () => {
+  await step('默认主页只显示背景和设置按钮', async () => {
     await page.goto(newtabUrl);
     await page.locator('.page').waitFor({ state: 'visible' });
-    await page.waitForFunction(
-      () => document.activeElement === document.querySelector('.search__input'),
-    );
     assert.equal(await page.title(), '新标签页');
-    assert.equal(await page.locator('.bing-logo').getAttribute('aria-label'), 'Bing');
-    assert.equal(
-      await page.locator('.search__input').getAttribute('placeholder'),
-      '在 Bing 上搜索，或输入网址…',
-    );
-    assert.equal(await page.locator('.shortcut').count(), 2); // Bing + 添加快捷方式
-    assert.equal(
-      await page.getByRole('link', { name: 'Bing' }).getAttribute('href'),
-      'https://www.bing.com/',
-    );
-    assert.equal(await page.getByRole('button', { name: '添加快捷方式' }).count(), 1);
+    for (const selector of [
+      '.newtab',
+      '.bing-logo',
+      '.search',
+      '.shortcuts',
+      '.shortcut-item',
+      '.attribution',
+      '.background-layer__image',
+    ]) {
+      assert.equal(await page.locator(selector).count(), 0, `${selector} 不应出现在主页`);
+    }
+    assert.equal(await page.locator('.customize-button').count(), 1);
     assert.equal(await page.locator('.customize-button').textContent(), '自定义新标签页');
     assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'light');
-    const stored = await getStorage();
-    assert.equal(stored.settings, undefined); // 初始状态由默认值提供，尚未写入多余数据
     await page.waitForTimeout(400);
-  });
-
-  await step('Chrome 式布局：居中、留白、无横向溢出、默认背景零外部请求', async () => {
-    const layout = await page.evaluate(() => {
-      const rect = (selector) => {
-        const element = document.querySelector(selector);
-        if (!element) return null;
-        const r = element.getBoundingClientRect();
-        return { x: r.x, y: r.y, width: r.width, height: r.height, bottom: r.bottom, right: r.right };
-      };
-      return {
-        viewport: { width: window.innerWidth, height: window.innerHeight },
-        doc: {
-          scrollWidth: document.documentElement.scrollWidth,
-          scrollHeight: document.documentElement.scrollHeight,
-        },
-        logo: rect('.bing-logo'),
-        search: rect('.search'),
-        shortcuts: rect('.shortcut-grid'),
-        customize: rect('.customize-button'),
-        pageBackground: getComputedStyle(document.querySelector('.page')).backgroundColor,
-        bodyText: document.body.innerText,
-      };
-    });
-    assert.equal(layout.doc.scrollWidth, layout.viewport.width);
-    assert.equal(layout.pageBackground, 'rgb(255, 255, 255)');
-    assert.ok(Math.abs(layout.logo.x + layout.logo.width / 2 - layout.viewport.width / 2) < 2);
-    assert.ok(Math.abs(layout.search.x + layout.search.width / 2 - layout.viewport.width / 2) < 2);
-    assert.ok(Math.abs(layout.search.width - 584) < 1);
-    assert.ok(layout.logo.bottom < layout.search.y);
-    assert.ok(layout.search.bottom < layout.shortcuts.y);
-    assert.ok(layout.logo.y >= 150 && layout.logo.y <= 260, `logo y=${layout.logo.y}`);
-    assert.ok(layout.customize.right <= layout.viewport.width);
-    assert.ok(layout.customize.bottom <= layout.viewport.height);
-    assert.ok(!layout.bodyText.includes('时钟'));
-    assert.ok(!layout.bodyText.includes('天气'));
     assert.deepEqual(httpRequests, [], '默认纯色主页不应发出外部请求');
   });
 
-  await step('新建标签页时由扩展的 newtab.html 接管', async () => {
+  await step('新建标签页由扩展的 newtab.html 接管', async () => {
     const [newTab] = await Promise.all([
       context.waitForEvent('page'),
       page.evaluate(() => {
@@ -229,186 +169,62 @@ try {
     await newTab.waitForLoadState('domcontentloaded');
     assert.equal(newTab.url(), newtabUrl);
     await newTab.locator('.page').waitFor({ state: 'visible' });
-    assert.equal(await newTab.locator('.bing-logo').count(), 1);
+    assert.equal(await newTab.locator('.customize-button').count(), 1);
+    assert.equal(await newTab.locator('.search').count(), 0);
     await newTab.close();
     await page.bringToFront();
   });
 
   await page.screenshot({ path: path.join(artifactsDir, '01-home-default.png') });
 
-  console.log('\n搜索');
-  await step('输入中文、空格、Emoji 后 Enter 用 Bing 搜索', async () => {
-    const input = page.locator('.search__input');
-    const query = '新标签页 测试 😀';
-    await input.fill(query);
-    await Promise.all([
-      page.waitForURL(/https:\/\/www\.bing\.com\/search\?/),
-      input.press('Enter'),
-    ]);
-    assert.equal(new URL(page.url()).searchParams.get('q'), query);
-    assert.equal(await page.title(), 'Bing 搜索结果');
-    await page.goBack();
-    await page.locator('.page').waitFor({ state: 'visible' });
-  });
+  console.log('\n主题与设置面板');
+  await step('主题跟随系统，面板只有背景选项', async () => {
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.waitForFunction(() => document.documentElement.dataset.theme === 'light');
 
-  await step('以 http(s):// 开头的地址直接打开，其余当关键词搜索', async () => {
-    const input = page.locator('.search__input');
-    await input.fill('https://example.com/e2e?x=1');
-    await Promise.all([page.waitForURL(/https:\/\/example\.com\/e2e\?x=1/), input.press('Enter')]);
-    assert.equal(page.url(), 'https://example.com/e2e?x=1');
-    await page.goBack();
-    await page.locator('.page').waitFor({ state: 'visible' });
-  });
-
-  console.log('\n快捷方式');
-  await step('添加、校验、编辑、移除快捷方式', async () => {
-    await addShortcutViaDialog('GitHub', 'github.com');
-    const github = page.getByRole('link', { name: 'GitHub', exact: true });
-    await github.waitFor({ state: 'visible' });
-    assert.equal(await github.getAttribute('href'), 'https://github.com/');
-    await waitForStorage((data) => data.shortcuts?.length === 2, '添加 GitHub');
-
-    // 非法 URL：显示错误且不关闭弹窗、不保存。
-    await page.locator('.shortcut--add').click();
-    const addDialog = page.getByRole('dialog', { name: '添加快捷方式' });
-    await addDialog.locator('#shortcut-url-input').fill('javascript:alert(1)');
-    await addDialog.getByRole('button', { name: '添加', exact: true }).click();
-    assert.equal(await addDialog.locator('.field__error').textContent(), '只支持 http:// 或 https:// 网址');
-    assert.equal(await page.locator('.shortcut-item').count(), 3); // Bing + GitHub + 添加快捷方式
-    await page.keyboard.press('Escape');
-    await addDialog.waitFor({ state: 'detached' });
-
-    // 悬停出现 “更多” 按钮 → 修改快捷方式。
-    const githubItem = page.locator('.shortcut-item').filter({ hasText: 'GitHub' });
-    await githubItem.locator('.shortcut').hover();
-    await githubItem.getByRole('button', { name: 'GitHub 的选项' }).click();
-    const menu = page.getByRole('menu', { name: 'GitHub 选项' });
-    await menu.waitFor({ state: 'visible' });
-    await menu.getByRole('menuitem', { name: '修改快捷方式' }).click();
-    const editDialog = page.getByRole('dialog', { name: '修改快捷方式' });
-    await editDialog.waitFor({ state: 'visible' });
-    assert.equal(await editDialog.locator('#shortcut-title-input').inputValue(), 'GitHub');
-    await editDialog.locator('#shortcut-title-input').fill('GitHub 代码');
-    await editDialog.getByRole('button', { name: '保存', exact: true }).click();
-    await editDialog.waitFor({ state: 'detached' });
-    await page.getByRole('link', { name: 'GitHub 代码', exact: true }).waitFor({ state: 'visible' });
-    await waitForStorage(
-      (data) => data.shortcuts?.some((item) => item.title === 'GitHub 代码'),
-      '修改 GitHub 标题',
-    );
-
-    // 再添加一个知乎，让主页截图更有代表性。
-    await addShortcutViaDialog('知乎', 'zhihu.com');
-    await page.getByRole('link', { name: '知乎', exact: true }).waitFor({ state: 'visible' });
-    await waitForStorage((data) => data.shortcuts?.length === 3, '添加知乎');
-  });
-
-  await step('点击添加无名称的快捷方式时用域名补全名称', async () => {
-    await page.locator('.shortcut--add').click();
-    const dialog = page.getByRole('dialog', { name: '添加快捷方式' });
-    await dialog.locator('#shortcut-url-input').fill('www.example.org/docs');
-    await dialog.getByRole('button', { name: '添加', exact: true }).click();
-    await dialog.waitFor({ state: 'detached' });
-    const link = page.getByRole('link', { name: 'example.org', exact: true });
-    await link.waitFor({ state: 'visible' });
-    assert.equal(await link.getAttribute('href'), 'https://www.example.org/docs');
-    // 通过 “更多 → 移除” 删除它，回到 3 个快捷方式。
-    const item = page.locator('.shortcut-item').filter({ hasText: 'example.org' });
-    await item.locator('.shortcut').hover();
-    await item.getByRole('button', { name: 'example.org 的选项' }).click();
-    await page.getByRole('menu').getByRole('menuitem', { name: '移除' }).click();
-    await page.getByRole('menuitem', { name: '移除' }).waitFor({ state: 'detached' });
-    await waitForStorage((data) => data.shortcuts?.length === 3, '移除 example.org');
-  });
-
-  await page.screenshot({ path: path.join(artifactsDir, '02-home-light-with-shortcuts.png') });
-
-  console.log('\n自定义面板：主题、背景和快捷方式排序');
-  await step('面板默认打开背景页并能用键盘 Escape 关闭且还原焦点', async () => {
     const panel = await openPanel();
-    assert.equal(await panel.getByRole('tab', { name: '背景', exact: true }).getAttribute('aria-selected'), 'true');
-    assert.equal(await panel.getByRole('button', { name: '关闭自定义面板' }).evaluate((el) => el === document.activeElement), true);
+    assert.equal(await panel.getByRole('tab').count(), 0);
+    assert.equal(await panel.locator('.customize-tabs').count(), 0);
+    assert.equal(await panel.getByRole('button', { name: 'Bing 每日一图', exact: true }).count(), 1);
+    assert.equal(await panel.getByRole('button', { name: 'Unsplash', exact: true }).count(), 1);
     await page.screenshot({ path: path.join(artifactsDir, '09-panel-background.png') });
     await closePanel();
+  });
+
+  await step('面板可用 Escape 关闭并把焦点还给设置按钮', async () => {
+    const panel = await openPanel();
+    assert.ok(panel);
     assert.equal(
-      await page.locator('.customize-button').evaluate((el) => el === document.activeElement),
-      true,
+      await page.evaluate(() => document.activeElement?.getAttribute('aria-label')),
+      '关闭自定义面板',
     );
-  });
-
-  await step('切换深色主题即时生效并持久化', async () => {
-    const panel = await openPanel();
-    await selectPanelTab(panel, '主题');
-    await panel.getByRole('button', { name: '深色', exact: true }).click();
-    await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
+    await closePanel();
     await page.waitForFunction(
-      () => getComputedStyle(document.querySelector('.page')).backgroundColor === 'rgb(32, 33, 36)',
+      () => document.activeElement?.classList.contains('customize-button'),
     );
-    await page.screenshot({ path: path.join(artifactsDir, '10-panel-theme.png') });
-    await waitForStorage((data) => data.settings?.appearance?.theme === 'dark', '主题写入存储');
-    await closePanel();
   });
 
-  await page.screenshot({ path: path.join(artifactsDir, '03-home-dark.png') });
-
-  await step('刷新页面后主题和快捷方式仍然保留', async () => {
-    await page.reload();
-    await page.locator('.page').waitFor({ state: 'visible' });
-    await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
-    assert.equal(await page.getByRole('link', { name: 'GitHub 代码', exact: true }).count(), 1);
-    assert.equal(await page.getByRole('link', { name: '知乎', exact: true }).count(), 1);
-  });
-
-  console.log('\n自定义面板：快捷方式排序与 Bing 每日一图');
-  await step('在面板里用上移按钮调整快捷方式顺序', async () => {
-    const panel = await openPanel();
-    await selectPanelTab(panel, '快捷方式');
-    const titles = await panel.locator('.shortcut-row__title').allInnerTexts();
-    assert.deepEqual(titles, ['Bing', 'GitHub 代码', '知乎']);
-    await panel.getByRole('button', { name: '上移 知乎' }).click();
-    const newTitles = await panel.locator('.shortcut-row__title').allInnerTexts();
-    assert.deepEqual(newTitles, ['Bing', '知乎', 'GitHub 代码']);
-    await waitForStorage(
-      (data) => data.shortcuts?.map((item) => item.title).join(',') === 'Bing,知乎,GitHub 代码',
-      '快捷方式排序写入存储',
-    );
-    await closePanel();
-  });
-
-  await step('在面板里拖动快捷方式调整顺序', async () => {
-    const panel = await openPanel();
-    await selectPanelTab(panel, '快捷方式');
-    const rows = panel.locator('.shortcut-row');
-    assert.equal(await rows.count(), 3);
-    await rows.nth(2).dragTo(rows.nth(0));
-    await waitForStorage(
-      (data) => data.shortcuts?.map((item) => item.title).join(',') === 'GitHub 代码,Bing,知乎',
-      '拖动排序写入存储',
-    );
-    const titles = await panel.locator('.shortcut-row__title').allInnerTexts();
-    assert.deepEqual(titles, ['GitHub 代码', 'Bing', '知乎']);
-    await closePanel();
-  });
-
-  await step('选择 Bing 每日一图，成功后显示图片和署名', async () => {
+  console.log('\n背景');
+  await step('选择 Bing 每日一图，显示图片和署名', async () => {
     const panel = await openPanel();
     await panel.getByRole('button', { name: 'Bing 每日一图', exact: true }).click();
-    // 优先走真实网络；若运行环境访问不了 Bing，至少应看到备用背景而不报错。
     await page.waitForTimeout(600);
     await page
       .locator('.background-layer__image')
       .waitFor({ state: 'attached', timeout: 30000 })
       .catch(() => null);
-    const hasImage = await page.locator('.background-layer__image').count();
-    if (hasImage > 0) {
+    if ((await page.locator('.background-layer__image').count()) > 0) {
+      await waitForImageLoaded();
       assert.match(await page.locator('.background-layer__image').getAttribute('src'), /^blob:/);
       await page.locator('.attribution').waitFor({ state: 'visible', timeout: 5000 });
-      const statusText = await panel.locator('.bing-details__status').innerText();
-      assert.match(statusText, /加载|已缓存/);
+      assert.match(await page.locator('.attribution').innerText(), /Bing/);
       await waitForStorage(
         (data) => data.settings?.appearance?.background?.kind === 'bing-daily',
         'Bing 壁纸设置写入存储',
       );
+      await page.screenshot({ path: path.join(artifactsDir, '05-home-bing-daily.png') });
     } else {
       console.log('    （当前环境无法访问 Bing 图片接口，已验证降级到备用背景）');
       assert.equal(await page.locator('.attribution').count(), 0);
@@ -417,11 +233,7 @@ try {
     await closePanel();
   });
 
-  if ((await page.locator('.background-layer__image').count()) > 0) {
-    await page.screenshot({ path: path.join(artifactsDir, '05-home-bing-daily.png') });
-  }
-
-  await step('选择 Unsplash 精选图，显示图片、署名并可换一张', async () => {
+  await step('选择 Unsplash 精选图，可换一张且署名正确', async () => {
     const panel = await openPanel();
     await panel.getByRole('button', { name: 'Unsplash', exact: true }).click();
     await page.waitForTimeout(600);
@@ -429,22 +241,14 @@ try {
       .locator('.background-layer__image')
       .waitFor({ state: 'attached', timeout: 30000 })
       .catch(() => null);
-    const hasImage = await page.locator('.background-layer__image').count();
-    if (hasImage > 0) {
-      await page.waitForFunction(
-        () => {
-          const img = document.querySelector('.background-layer__image');
-          return img && img.complete && img.naturalWidth > 0;
-        },
-        null,
-        { timeout: 15000 },
-      );
+    if ((await page.locator('.background-layer__image').count()) > 0) {
+      await waitForImageLoaded();
       assert.match(await page.locator('.background-layer__image').getAttribute('src'), /^blob:/);
       await page.locator('.attribution').waitFor({ state: 'visible', timeout: 5000 });
       assert.match(await page.locator('.attribution').innerText(), /Unsplash/);
       await waitForStorage(
         (data) => data.settings?.appearance?.background?.kind === 'unsplash',
-        'Unsplash 壁纸设置写入存储',
+        'Unsplash 设置写入存储',
       );
       const firstSrc = await page.locator('.background-layer__image').getAttribute('src');
       await panel.getByRole('button', { name: '换一张' }).click();
@@ -454,15 +258,7 @@ try {
         firstSrc,
         { timeout: 30000 },
       );
-      await page.waitForFunction(
-        () => {
-          const img = document.querySelector('.background-layer__image');
-          return img && img.complete && img.naturalWidth > 0;
-        },
-        null,
-        { timeout: 15000 },
-      );
-      assert.match(await page.locator('.attribution').innerText(), /Unsplash/);
+      await waitForImageLoaded();
       await page.screenshot({ path: path.join(artifactsDir, '06-home-unsplash.png') });
     } else {
       console.log('    （当前环境无法访问 Unsplash 图片，已验证降级到备用背景）');
@@ -471,7 +267,22 @@ try {
     await closePanel();
   });
 
-  console.log('\n自定义面板：上传、移除与背景效果');
+  await step('图片原样显示：无遮罩、无模糊、无调节入口', async () => {
+    if ((await page.locator('.background-layer__image').count()) > 0) {
+      assert.equal(await page.locator('.background-layer__scrim').count(), 0);
+      const filter = await page
+        .locator('.background-layer__image')
+        .evaluate((el) => el.style.filter);
+      assert.equal(filter, '');
+    }
+    const panel = await openPanel();
+    assert.equal(await panel.locator('#overlay-slider').count(), 0);
+    assert.equal(await panel.locator('#blur-slider').count(), 0);
+    assert.equal(await panel.locator('.image-adjustments').count(), 0);
+    await closePanel();
+  });
+
+  console.log('\n自定义图片');
   await step('上传本地图片设为背景并压缩为 WebP', async () => {
     const panel = await openPanel();
     const imageInput = panel.locator('input[type="file"][accept="image/jpeg,image/png,image/webp"]');
@@ -481,10 +292,7 @@ try {
       (data) => data.settings?.appearance?.background?.kind === 'custom',
       '自定义图片设置写入存储',
     );
-    await page.waitForFunction(() => {
-      const img = document.querySelector('.background-layer__image');
-      return img && img.getAttribute('src')?.startsWith('blob:');
-    });
+    await waitForImageLoaded();
     const record = await page.evaluate(async () => {
       const db = await new Promise((resolve, reject) => {
         const request = indexedDB.open('bingnewpage-wallpapers');
@@ -492,22 +300,33 @@ try {
         request.onerror = () => reject(request.error);
       });
       const value = await new Promise((resolve, reject) => {
-        const request = db.transaction('custom-wallpapers').objectStore('custom-wallpapers').get('current');
+        const request = db
+          .transaction('custom-wallpapers')
+          .objectStore('custom-wallpapers')
+          .get('current');
         request.onsuccess = () => resolve(request.result);
         request.onerror = () => reject(request.error);
       });
       db.close();
-      return value ? { mimeType: value.mimeType, width: value.width, height: value.height, size: value.blob.size } : null;
+      return value
+        ? {
+            mimeType: value.mimeType,
+            width: value.width,
+            height: value.height,
+            size: value.blob.size,
+          }
+        : null;
     });
     assert.ok(record, 'IndexedDB 应保存当前自定义图片');
     assert.equal(record.mimeType, 'image/webp');
     assert.equal(record.width, 1600);
     assert.equal(record.height, 1000);
     assert.ok(record.size < 20 * 1024 * 1024);
+    await closePanel();
   });
 
   await step('非法图片给出错误提示且旧背景不受影响', async () => {
-    const panel = panelLocator();
+    const panel = await openPanel();
     const imageInput = panel.locator('input[type="file"][accept="image/jpeg,image/png,image/webp"]');
     await imageInput.setInputFiles(path.join(fixtureDir, 'not-an-image.png'));
     const error = panel.locator('.inline-error');
@@ -515,28 +334,12 @@ try {
     assert.match(await error.innerText(), /无法读取/);
     assert.equal((await getStorage()).settings.appearance.background.kind, 'custom');
     assert.equal(await page.locator('.background-layer__image').count(), 1);
-  });
-
-  await step('图片背景不再提供调节入口且原样显示', async () => {
-    const panel = panelLocator();
-    assert.equal(await panel.locator('#overlay-slider').count(), 0);
-    assert.equal(await panel.locator('#blur-slider').count(), 0);
-    assert.equal(await panel.locator('.image-adjustments').count(), 0);
-    assert.equal(await page.locator('.background-layer__scrim').count(), 0);
-    const filter = await page.locator('.background-layer__image').evaluate((el) => el.style.filter);
-    assert.equal(filter, '');
     await closePanel();
-  });
-
-  await step('关闭面板后自定义背景正常显示', async () => {
-    await closePanel();
-    await page.waitForTimeout(200);
     await page.screenshot({ path: path.join(artifactsDir, '06-home-custom-image.png') });
   });
 
   await step('移除自定义图片需要确认，确认后回到默认背景', async () => {
     const panel = await openPanel();
-    await panel.getByRole('button', { name: '我的图片', exact: true }).waitFor({ state: 'visible' });
     await panel.getByRole('button', { name: '我的图片', exact: true }).click();
     await waitForStorage(
       (data) => data.settings?.appearance?.background?.kind === 'custom',
@@ -551,33 +354,26 @@ try {
       (data) => data.settings?.appearance?.background?.kind === 'default',
       '移除图片后回到默认背景',
     );
-    assert.equal(await panel.getByRole('button', { name: '我的图片', exact: true }).count(), 0);
-    assert.equal(await page.locator('.background-layer').count(), 0);
     // 触发按钮已从 DOM 移除，焦点不在面板内，改用关闭按钮退出。
     await panel.getByRole('button', { name: '关闭自定义面板' }).click();
+    assert.equal(await page.locator('.background-layer').count(), 0);
   });
 
   console.log('\n窄屏与错误检查');
-  await step('360px 窄屏无横向溢出，搜索框与面板适配', async () => {
+  await step('360px 窄屏无横向溢出，设置按钮与面板适配', async () => {
     await page.setViewportSize({ width: 360, height: 740 });
     await page.waitForTimeout(150);
     const metrics = await page.evaluate(() => {
-      const search = document.querySelector('.search').getBoundingClientRect();
+      const r = document.querySelector('.customize-button').getBoundingClientRect();
       return {
         scrollWidth: document.documentElement.scrollWidth,
         innerWidth: window.innerWidth,
-        searchLeft: search.left,
-        searchRight: search.right,
-        searchWidth: search.width,
-        customize: (() => {
-          const r = document.querySelector('.customize-button').getBoundingClientRect();
-          return { left: r.left, right: r.right, bottom: r.bottom };
-        })(),
+        customize: { left: r.left, right: r.right, bottom: r.bottom },
       };
     });
     assert.ok(metrics.scrollWidth <= metrics.innerWidth, JSON.stringify(metrics));
-    assert.ok(metrics.searchLeft >= 0 && metrics.searchRight <= metrics.innerWidth);
     assert.ok(metrics.customize.left >= 0 && metrics.customize.right <= metrics.innerWidth);
+    assert.ok(metrics.customize.bottom <= 740);
     const panel = await openPanel();
     const box = await panel.boundingBox();
     assert.ok(box && Math.abs(box.width - 360) < 1, JSON.stringify(box));
@@ -585,28 +381,6 @@ try {
     await closePanel();
     await page.screenshot({ path: path.join(artifactsDir, '08-narrow-home.png') });
     await page.setViewportSize({ width: 1440, height: 900 });
-  });
-
-  await step('达到 10 个快捷方式后隐藏添加入口并禁用面板添加按钮', async () => {
-    await page.evaluate(async () => {
-      const ten = Array.from({ length: 10 }, (_, index) => ({
-        id: `limit-${index}`,
-        title: `站点 ${index + 1}`,
-        url: `https://example${index + 1}.com/`,
-      }));
-      await chrome.storage.local.set({ shortcuts: ten });
-    });
-    await page.waitForFunction(() => document.querySelectorAll('.shortcut-item').length === 10);
-    assert.equal(await page.locator('.shortcut--add').count(), 0);
-    const panel = await openPanel();
-    await selectPanelTab(panel, '快捷方式');
-    assert.equal(
-      await panel.getByRole('button', { name: '添加快捷方式', exact: true }).isDisabled(),
-      true,
-    );
-    assert.ok((await panel.innerText()).includes('10 / 10'));
-    assert.ok((await panel.innerText()).includes('已达到 10 个上限'));
-    await closePanel();
   });
 
   await step('全流程没有未捕获的页面错误', async () => {

@@ -15,9 +15,7 @@
   color-scheme: light;
   background: #ffffff;
 
-  /* 面板与通用控件 */
   --color-surface: #ffffff;
-  --color-surface-soft: #f8f9fa;
   --color-input-bg: #f1f3f4;
   --color-hover: rgba(60, 64, 67, 0.08);
   --color-border: #dadce0;
@@ -26,38 +24,21 @@
   --color-accent: #0b57d0;
   --color-accent-soft: #e8f0fe;
   --color-danger: #b3261e;
-  --color-danger-soft: #fce8e6;
   --button-primary-bg: #0b57d0;
   --button-primary-text: #ffffff;
   --button-danger-bg: #b3261e;
   --button-danger-text: #ffffff;
   --shadow-modal: 0 12px 44px rgba(0, 0, 0, 0.28), 0 2px 8px rgba(0, 0, 0, 0.12);
-  --switch-track: #bdc1c6;
   --preview-default-bg: linear-gradient(160deg, #ffffff 0%, #f1f5fb 100%);
   --preview-default-ink: #202124;
 
-  /* 新标签页 */
   --page-bg: #ffffff;
   --ink: #202124;
-  --ink-secondary: #5f6368;
-  --search-bg: #ffffff;
-  --search-text: #202124;
-  --search-placeholder: #5f6368;
-  --search-icon: #174ae4;
-  --search-shadow: 0 1px 6px rgba(32, 33, 36, 0.28);
-  --search-shadow-hover: 0 2px 10px rgba(32, 33, 36, 0.34);
-  --search-shadow-focus:
-    0 1px 6px rgba(32, 33, 36, 0.28), 0 4px 16px rgba(32, 33, 36, 0.18);
-  --search-button-hover: rgba(60, 64, 67, 0.12);
-  --hover-bg: rgba(60, 64, 67, 0.08);
   --customize-bg: #ffffff;
   --customize-text: #202124;
   --customize-shadow: 0 1px 4px rgba(0, 0, 0, 0.16), 0 1px 2px rgba(0, 0, 0, 0.08);
   --customize-shadow-hover: 0 3px 10px rgba(0, 0, 0, 0.2), 0 1px 3px rgba(0, 0, 0, 0.1);
   --focus-ring: #0b57d0;
-  --logo-mark: #174ae4;
-  --logo-word: #202124;
-  --shadow-text: none;
   --attribution-color: rgba(255, 255, 255, 0.92);
 }
 
@@ -66,7 +47,6 @@
   background: #202124;
 
   --color-surface: #292a2d;
-  --color-surface-soft: #303134;
   --color-input-bg: #202124;
   --color-hover: rgba(232, 234, 237, 0.09);
   --color-border: #494b50;
@@ -75,36 +55,20 @@
   --color-accent: #8ab4f8;
   --color-accent-soft: rgba(138, 180, 248, 0.16);
   --color-danger: #f28b82;
-  --color-danger-soft: rgba(242, 139, 130, 0.16);
   --button-primary-bg: #8ab4f8;
   --button-primary-text: #202124;
   --button-danger-bg: #f28b82;
   --button-danger-text: #202124;
   --shadow-modal: 0 16px 48px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.3);
-  --switch-track: #5f6368;
   --preview-default-bg: linear-gradient(160deg, #303134 0%, #202124 100%);
   --preview-default-ink: #e8eaed;
 
   --page-bg: #202124;
   --ink: #e8eaed;
-  --ink-secondary: #9aa0a6;
-  --search-bg: #303134;
-  --search-text: #e8eaed;
-  --search-placeholder: #9aa0a6;
-  --search-icon: #8ab4f8;
-  --search-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
-  --search-shadow-hover: 0 2px 12px rgba(0, 0, 0, 0.6);
-  --search-shadow-focus:
-    0 1px 6px rgba(0, 0, 0, 0.45), 0 4px 16px rgba(0, 0, 0, 0.35);
-  --search-button-hover: rgba(232, 234, 237, 0.16);
-  --hover-bg: rgba(232, 234, 237, 0.08);
   --customize-bg: #303134;
   --customize-text: #e8eaed;
   --customize-shadow: 0 1px 4px rgba(0, 0, 0, 0.45), 0 1px 2px rgba(0, 0, 0, 0.3);
   --customize-shadow-hover: 0 3px 10px rgba(0, 0, 0, 0.55), 0 1px 3px rgba(0, 0, 0, 0.35);
   --focus-ring: #8ab4f8;
-  --logo-mark: #8ab4f8;
-  --logo-word: #e8eaed;
-  --shadow-text: none;
   --attribution-color: rgba(255, 255, 255, 0.92);
 }

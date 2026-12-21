@@ -1,45 +1,36 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { loadData, saveSettings, saveShortcuts, subscribeStorage } from '../src/services/storage';
-import { createDefaultSettings, createDefaultShortcuts } from '../src/shared/defaults';
+import { loadSettings, saveSettings, subscribeStorage } from '../src/services/storage';
+import { createDefaultSettings } from '../src/shared/defaults';
 
 describe('storage fallback (localStorage)', () => {
   beforeEach(() => {
     window.localStorage.clear();
   });
 
-  it('returns default settings and shortcuts when nothing is stored', async () => {
-    const data = await loadData();
-    expect(data.settings).toEqual(createDefaultSettings());
-    expect(data.shortcuts).toEqual(createDefaultShortcuts());
+  it('returns default settings when nothing is stored', async () => {
+    expect(await loadSettings()).toEqual(createDefaultSettings());
   });
 
-  it('persists settings and shortcuts', async () => {
+  it('persists settings', async () => {
     const settings = createDefaultSettings();
-    settings.appearance.theme = 'dark';
+    settings.appearance.background = { kind: 'unsplash' };
     await saveSettings(settings);
-    await saveShortcuts([{ id: 'a', title: 'Example', url: 'https://example.com/' }]);
-    const data = await loadData();
-    expect(data.settings.appearance.theme).toBe('dark');
-    expect(data.shortcuts).toEqual([
-      { id: 'a', title: 'Example', url: 'https://example.com/' },
-    ]);
+    const loaded = await loadSettings();
+    expect(loaded.appearance.background).toEqual({ kind: 'unsplash' });
   });
 
   it('notifies subscribers about same-page writes', async () => {
     const listener = vi.fn();
     const unsubscribe = subscribeStorage(listener);
-    await saveShortcuts([]);
-    expect(listener).toHaveBeenCalledWith({ shortcuts: [] });
+    await saveSettings(createDefaultSettings());
+    expect(listener).toHaveBeenCalledWith({ settings: createDefaultSettings() });
     unsubscribe();
-    await saveShortcuts([]);
+    await saveSettings(createDefaultSettings());
     expect(listener).toHaveBeenCalledTimes(1);
   });
 
   it('falls back to defaults when stored data is corrupted', async () => {
     window.localStorage.setItem('bingnewpage:settings', '{broken');
-    window.localStorage.setItem('bingnewpage:shortcuts', 'not-an-array');
-    const data = await loadData();
-    expect(data.settings).toEqual(createDefaultSettings());
-    expect(data.shortcuts).toEqual(createDefaultShortcuts());
+    expect(await loadSettings()).toEqual(createDefaultSettings());
   });
 });
