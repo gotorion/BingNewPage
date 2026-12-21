@@ -421,6 +421,57 @@ try {
     await page.screenshot({ path: path.join(artifactsDir, '05-home-bing-daily.png') });
   }
 
+  await step('选择 Unsplash 精选图，显示图片、署名并可换一张', async () => {
+    const panel = await openPanel();
+    await panel.getByRole('button', { name: 'Unsplash', exact: true }).click();
+    await page.waitForTimeout(600);
+    await page
+      .locator('.background-layer__image')
+      .waitFor({ state: 'attached', timeout: 30000 })
+      .catch(() => null);
+    const hasImage = await page.locator('.background-layer__image').count();
+    if (hasImage > 0) {
+      await page.waitForFunction(
+        () => {
+          const img = document.querySelector('.background-layer__image');
+          return img && img.complete && img.naturalWidth > 0;
+        },
+        null,
+        { timeout: 15000 },
+      );
+      assert.match(await page.locator('.background-layer__image').getAttribute('src'), /^blob:/);
+      await page.locator('.attribution').waitFor({ state: 'visible', timeout: 5000 });
+      assert.match(await page.locator('.attribution').innerText(), /Unsplash/);
+      assert.equal(await panel.locator('.image-adjustments').count(), 1);
+      await waitForStorage(
+        (data) => data.settings?.appearance?.background?.kind === 'unsplash',
+        'Unsplash 壁纸设置写入存储',
+      );
+      const firstSrc = await page.locator('.background-layer__image').getAttribute('src');
+      await panel.getByRole('button', { name: '换一张' }).click();
+      await page.waitForFunction(
+        (previous) =>
+          document.querySelector('.background-layer__image')?.getAttribute('src') !== previous,
+        firstSrc,
+        { timeout: 30000 },
+      );
+      await page.waitForFunction(
+        () => {
+          const img = document.querySelector('.background-layer__image');
+          return img && img.complete && img.naturalWidth > 0;
+        },
+        null,
+        { timeout: 15000 },
+      );
+      assert.match(await page.locator('.attribution').innerText(), /Unsplash/);
+      await page.screenshot({ path: path.join(artifactsDir, '06-home-unsplash.png') });
+    } else {
+      console.log('    （当前环境无法访问 Unsplash 图片，已验证降级到备用背景）');
+      assert.ok((await panel.innerText()).includes('备用背景'));
+    }
+    await closePanel();
+  });
+
   console.log('\n自定义面板：上传、滑杆与移除');
   await step('上传本地图片设为背景并压缩为 WebP', async () => {
     const panel = await openPanel();
@@ -437,7 +488,7 @@ try {
     });
     const record = await page.evaluate(async () => {
       const db = await new Promise((resolve, reject) => {
-        const request = indexedDB.open('bingnewpage-wallpapers', 1);
+        const request = indexedDB.open('bingnewpage-wallpapers');
         request.onsuccess = () => resolve(request.result);
         request.onerror = () => reject(request.error);
       });

@@ -222,7 +222,11 @@ export function normalizeSettings(raw: unknown): Settings {
   const rawBackground = appearance.background;
   if (isRecord(rawBackground)) {
     // 旧存储中的渐变背景已移除，读取时降级为默认背景。
-    if (rawBackground.kind === 'bing-daily' || rawBackground.kind === 'custom') {
+    if (
+      rawBackground.kind === 'bing-daily' ||
+      rawBackground.kind === 'unsplash' ||
+      rawBackground.kind === 'custom'
+    ) {
       background = normalizeImageBackgroundFields(rawBackground, rawBackground.kind);
     }
   }

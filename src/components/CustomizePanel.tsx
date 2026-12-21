@@ -49,6 +49,7 @@ interface CustomizePanelProps {
   onUploadImage: (file: File) => Promise<void>;
   onRequestRemoveCustomImage: () => void;
   onRetryBing: () => void;
+  onShuffleUnsplash: () => void;
 }
 
 const TABS: { id: TabId; label: string }[] = [
@@ -71,6 +72,7 @@ export function CustomizePanel({
   onUploadImage,
   onRequestRemoveCustomImage,
   onRetryBing,
+  onShuffleUnsplash,
 }: CustomizePanelProps) {
   const [activeTab, setActiveTab] = useState<TabId>('background');
   const tablistRef = useRef<HTMLDivElement>(null);
@@ -164,6 +166,7 @@ export function CustomizePanel({
               onUploadImage={onUploadImage}
               onRequestRemoveCustomImage={onRequestRemoveCustomImage}
               onRetryBing={onRetryBing}
+              onShuffleUnsplash={onShuffleUnsplash}
             />
           )}
           {activeTab === 'shortcuts' && (
@@ -243,6 +246,7 @@ interface BackgroundTabProps {
   onUploadImage: (file: File) => Promise<void>;
   onRequestRemoveCustomImage: () => void;
   onRetryBing: () => void;
+  onShuffleUnsplash: () => void;
 }
 
 function BackgroundTab({
@@ -252,6 +256,7 @@ function BackgroundTab({
   onUploadImage,
   onRequestRemoveCustomImage,
   onRetryBing,
+  onShuffleUnsplash,
 }: BackgroundTabProps) {
   const background = settings.appearance.background;
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -261,7 +266,7 @@ function BackgroundTab({
 
   const currentImageAdjustments = () => {
     const current = settings.appearance.background;
-    if (current.kind === 'bing-daily' || current.kind === 'custom') {
+    if (current.kind === 'bing-daily' || current.kind === 'unsplash' || current.kind === 'custom') {
       return { overlay: current.overlay, blur: current.blur };
     }
     return { overlay: OVERLAY_DEFAULT, blur: BLUR_DEFAULT };
@@ -277,7 +282,7 @@ function BackgroundTab({
   const selectKind = (kind: BackgroundKind) => {
     if (kind === 'default') {
       setBackground({ kind: 'default' });
-    } else if (kind === 'bing-daily' || kind === 'custom') {
+    } else if (kind === 'bing-daily' || kind === 'unsplash' || kind === 'custom') {
       setBackground({ kind, ...currentImageAdjustments() });
     }
   };
@@ -285,7 +290,11 @@ function BackgroundTab({
   const updateImageAdjustments = (patch: Partial<{ overlay: number; blur: number }>) => {
     onChangeSettings((previous) => {
       const current = previous.appearance.background;
-      if (current.kind !== 'bing-daily' && current.kind !== 'custom') {
+      if (
+        current.kind !== 'bing-daily' &&
+        current.kind !== 'unsplash' &&
+        current.kind !== 'custom'
+      ) {
         return previous;
       }
       return {
@@ -321,8 +330,13 @@ function BackgroundTab({
   };
 
   const bing = wallpaper.bing;
+  const unsplash = wallpaper.unsplash;
   const isBingSelected = background.kind === 'bing-daily';
-  const isImageBackground = background.kind === 'bing-daily' || background.kind === 'custom';
+  const isUnsplashSelected = background.kind === 'unsplash';
+  const isImageBackground =
+    background.kind === 'bing-daily' ||
+    background.kind === 'unsplash' ||
+    background.kind === 'custom';
 
   let bingStatusText = '';
   if (isBingSelected) {
@@ -339,8 +353,23 @@ function BackgroundTab({
     }
   }
 
-  const bingPreviewStyle: CSSProperties = wallpaper.bing.url
-    ? { backgroundImage: `url("${wallpaper.bing.url}")` }
+  const bingPreviewStyle: CSSProperties = bing.url ? { backgroundImage: `url("${bing.url}")` } : {};
+
+  let unsplashStatusText = '';
+  if (isUnsplashSelected) {
+    if (unsplash.status === 'loading') {
+      unsplashStatusText = unsplash.url ? '正在更新图片…' : '正在获取图片…';
+    } else if (unsplash.status === 'unavailable') {
+      unsplashStatusText = '暂时无法获取图片，已使用备用背景。';
+    } else if (unsplash.error) {
+      unsplashStatusText = '暂时无法获取图片，正在显示上一张缓存的壁纸。';
+    } else if (unsplash.status === 'ready') {
+      unsplashStatusText = '已加载一张精选图片';
+    }
+  }
+
+  const unsplashPreviewStyle: CSSProperties = unsplash.url
+    ? { backgroundImage: `url("${unsplash.url}")` }
     : {};
 
   return (
@@ -361,9 +390,15 @@ function BackgroundTab({
             onClick={() => selectKind('bing-daily')}
             previewClassName="background-card__preview--bing"
             previewStyle={bingPreviewStyle}
-            previewContent={
-              !wallpaper.bing.url ? <span className="background-card__bing">Bing</span> : null
-            }
+            previewContent={!bing.url ? <span className="background-card__bing">Bing</span> : null}
+          />
+          <BackgroundCard
+            label="Unsplash"
+            selected={isUnsplashSelected}
+            onClick={() => selectKind('unsplash')}
+            previewClassName="background-card__preview--unsplash"
+            previewStyle={unsplashPreviewStyle}
+            previewContent={!unsplash.url ? <span className="background-card__bing">Unsplash</span> : null}
           />
         </div>
 
@@ -385,6 +420,24 @@ function BackgroundTab({
                 重试
               </button>
             )}
+          </div>
+        )}
+
+        {isUnsplashSelected && (
+          <div className="unsplash-details" aria-live="polite">
+            <div className="unsplash-details__text">
+              <strong className="unsplash-details__title">
+                {unsplash.meta?.title || 'Unsplash 精选'}
+              </strong>
+              <span className="unsplash-details__status">{unsplashStatusText}</span>
+            </div>
+            <button
+              type="button"
+              className="btn btn--text btn--small unsplash-details__action"
+              onClick={onShuffleUnsplash}
+            >
+              换一张
+            </button>
           </div>
         )}
       </section>
@@ -502,7 +555,7 @@ function BackgroundTab({
         />
       </section>
 
-      {isImageBackground && (background.kind === 'bing-daily' || background.kind === 'custom') && (
+      {isImageBackground && (
         <section className="panel-section image-adjustments">
           <h3 className="panel-section__title">图片调节</h3>
           <div className="slider-row">

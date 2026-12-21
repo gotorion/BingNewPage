@@ -141,7 +141,7 @@
       <h2>1. 保存在你设备上的数据</h2>
       <ul>
         <li><strong>设置与快捷方式：</strong>主题、背景选择、搜索偏好，以及快捷方式的名称和网址，保存在浏览器的 <code>chrome.storage.local</code> 中。</li>
-        <li><strong>自定义图片与壁纸缓存：</strong>你上传的背景图片会先在浏览器本地压缩，再保存到浏览器的 IndexedDB；选择 Bing 每日一图时，图片也会缓存在 IndexedDB。</li>
+        <li><strong>自定义图片与壁纸缓存：</strong>你上传的背景图片会先在浏览器本地压缩，再保存到浏览器的 IndexedDB；选择 Bing 每日一图或 Unsplash 精选图时，图片也会缓存在 IndexedDB。</li>
         <li><strong>导出配置：</strong>只有你主动点击“导出配置”时，浏览器才会生成一个 JSON 文件并保存到你选择的位置。该文件只包含设置和快捷方式，不包含上传的图片。</li>
         <li>上述数据只存在于当前浏览器配置目录，不会同步到开发者或任何第三方服务器。卸载扩展、重置扩展数据或使用“恢复默认”会删除这些本地数据（“恢复默认”只删除扩展自己的存储）。</li>
       </ul>
@@ -151,6 +151,7 @@
       <ul>
         <li><strong>搜索：</strong>当你在搜索框输入内容并按 <code>Enter</code> 提交搜索时，浏览器会跳转到 <code>www.bing.com</code> 的搜索结果页。搜索关键词由 Bing 处理，适用 Microsoft 的隐私声明。本扩展不会在输入过程中发送搜索建议或半截关键词。</li>
         <li><strong>Bing 每日一图：</strong>当你主动选择“Bing 每日一图”作为背景时，本扩展会请求 <code>www.bing.com</code> 的公开每日图片接口和对应图片，并在本机缓存，缓存最多保留最近 3 张。该请求设置为不携带登录凭据。它是可选背景；选择默认纯色背景时不会发起该请求。</li>
+        <li><strong>Unsplash 精选图：</strong>当你主动选择“Unsplash 精选图”作为背景时，本扩展会从一组精选的 <code>images.unsplash.com</code> 图片直链下载一张图片并在本机缓存，点击“换一张”会重新随机选取。该来源不需要账号或 API Key，请求不携带登录凭据。它是可选背景；选择默认纯色背景时不会发起该请求。</li>
         <li><strong>最近使用的快捷方式：</strong>只有当你主动把主页快捷方式切换为“最近使用的”时，本扩展才会通过浏览器的 <code>topSites</code> 接口读取你最常访问的站点列表并显示在新标签页上。它不读取浏览历史，也不会把这些站点发送给开发者或任何第三方。切回“我添加的”后即不再使用。</li>
         <li><strong>网站图标（favicon）：</strong>快捷方式图标通过浏览器本地的 <code>_favicon</code> 接口获取，由浏览器处理。本扩展不会把你的快捷方式网址发送给第三方图标服务。</li>
       </ul>
@@ -185,6 +186,10 @@
           <tr>
             <td><code>https://www.bing.com/*</code><br /><code>https://cn.bing.com/*</code></td>
             <td>仅用于在你选择“Bing 每日一图”背景时获取图片元数据和图片。</td>
+          </tr>
+          <tr>
+            <td><code>https://images.unsplash.com/*</code><br /><code>https://unsplash.com/*</code></td>
+            <td>仅用于在你选择“Unsplash 精选图”背景时下载精选图片，以及展示图片归属链接。</td>
           </tr>
           <tr>
             <td><code>chrome_url_overrides.newtab</code></td>

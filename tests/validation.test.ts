@@ -128,6 +128,15 @@ describe('normalizeSettings', () => {
     });
     expect(result.appearance.background).toEqual({ kind: 'bing-daily', overlay: 70, blur: 20 });
   });
+
+  it('keeps and clamps the unsplash background', () => {
+    const result = normalizeSettings({
+      appearance: {
+        background: { kind: 'unsplash', overlay: -5, blur: 99 },
+      },
+    });
+    expect(result.appearance.background).toEqual({ kind: 'unsplash', overlay: 0, blur: 20 });
+  });
 });
 
 describe('normalizeStoredShortcuts', () => {

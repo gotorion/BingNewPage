@@ -262,9 +262,11 @@ export default function App() {
   const imageUrl =
     background.kind === 'bing-daily'
       ? wallpaper.bing.url
-      : background.kind === 'custom'
-        ? wallpaper.customUrl
-        : null;
+      : background.kind === 'unsplash'
+        ? wallpaper.unsplash.url
+        : background.kind === 'custom'
+          ? wallpaper.customUrl
+          : null;
 
   const anyModalOpen = panelOpen || shortcutDialog !== null || confirm !== null;
 
@@ -355,7 +357,7 @@ export default function App() {
       updateSettings((previous) => {
         const current = previous.appearance.background;
         const adjustments =
-          current.kind === 'bing-daily' || current.kind === 'custom'
+          current.kind === 'bing-daily' || current.kind === 'unsplash' || current.kind === 'custom'
             ? { overlay: current.overlay, blur: current.blur }
             : { overlay: OVERLAY_DEFAULT, blur: BLUR_DEFAULT };
         return {
@@ -400,26 +402,42 @@ export default function App() {
   /* --------------------------------- 渲染 --------------------------------- */
 
   const attribution = useMemo(() => {
-    if (
-      background.kind !== 'bing-daily' ||
-      !wallpaper.bing.url ||
-      !wallpaper.bing.meta
-    ) {
-      return null;
+    if (background.kind === 'bing-daily' && wallpaper.bing.url && wallpaper.bing.meta) {
+      const meta = wallpaper.bing.meta;
+      return (
+        <a
+          className="attribution"
+          href={meta.copyrightLink || 'https://www.bing.com'}
+          target="_blank"
+          rel="noreferrer"
+          title={meta.copyright || meta.title}
+        >
+          图片来自 Bing 每日一图
+        </a>
+      );
     }
-    const meta = wallpaper.bing.meta;
-    return (
-      <a
-        className="attribution"
-        href={meta.copyrightLink || 'https://www.bing.com'}
-        target="_blank"
-        rel="noreferrer"
-        title={meta.copyright || meta.title}
-      >
-        图片来自 Bing 每日一图
-      </a>
-    );
-  }, [background.kind, wallpaper.bing.meta, wallpaper.bing.url]);
+    if (background.kind === 'unsplash' && wallpaper.unsplash.url && wallpaper.unsplash.meta) {
+      const meta = wallpaper.unsplash.meta;
+      return (
+        <a
+          className="attribution"
+          href={meta.copyrightLink || 'https://unsplash.com'}
+          target="_blank"
+          rel="noreferrer"
+          title="在 Unsplash 上查看"
+        >
+          图片来自 Unsplash
+        </a>
+      );
+    }
+    return null;
+  }, [
+    background.kind,
+    wallpaper.bing.meta,
+    wallpaper.bing.url,
+    wallpaper.unsplash.meta,
+    wallpaper.unsplash.url,
+  ]);
 
   return (
     <div
@@ -469,6 +487,7 @@ export default function App() {
           onUploadImage={handleUploadImage}
           onRequestRemoveCustomImage={() => setConfirm('remove-custom')}
           onRetryBing={wallpaper.retryBing}
+          onShuffleUnsplash={wallpaper.shuffleUnsplash}
         />
       )}
 

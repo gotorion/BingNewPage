@@ -27,6 +27,8 @@
   "permissions": ["storage", "favicon", "topSites"],
   "host_permissions": [
     "https://www.bing.com/*",
-    "https://cn.bing.com/*"
+    "https://cn.bing.com/*",
+    "https://images.unsplash.com/*",
+    "https://unsplash.com/*"
   ]
 }

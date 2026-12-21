@@ -4,7 +4,7 @@ export type ResolvedTheme = 'light' | 'dark';
 export type ShortcutSource = 'manual' | 'frequent';
 
 export interface ImageBackground {
-  kind: 'bing-daily' | 'custom';
+  kind: 'bing-daily' | 'unsplash' | 'custom';
   overlay: number;
   blur: number;
 }
@@ -40,6 +40,20 @@ export interface BingWallpaperMeta {
 }
 
 export interface BingWallpaperRecord extends BingWallpaperMeta {
+  blob: Blob;
+  fetchedAt: number;
+}
+
+export interface UnsplashWallpaperMeta {
+  photoId: string;
+  title: string;
+  copyright: string;
+  copyrightLink: string;
+  imageUrl: string;
+}
+
+export interface UnsplashWallpaperRecord extends UnsplashWallpaperMeta {
+  id: 'current';
   blob: Blob;
   fetchedAt: number;
 }

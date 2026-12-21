@@ -1015,7 +1015,8 @@ fieldset {
   background: var(--preview-default-bg);
 }
 
-.background-card__preview--bing {
+.background-card__preview--bing,
+.background-card__preview--unsplash {
   background-color: #1b2c3d;
   color: #ffffff;
 }
@@ -1059,7 +1060,8 @@ fieldset {
   color: var(--button-primary-text);
 }
 
-.bing-details {
+.bing-details,
+.unsplash-details {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -1070,14 +1072,16 @@ fieldset {
   background: var(--color-input-bg);
 }
 
-.bing-details__text {
+.bing-details__text,
+.unsplash-details__text {
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
 }
 
-.bing-details__title {
+.bing-details__title,
+.unsplash-details__title {
   color: var(--color-text);
   font-size: 12.5px;
   font-weight: 600;
@@ -1086,14 +1090,16 @@ fieldset {
 }
 
 .bing-details__copyright,
-.bing-details__status {
+.bing-details__status,
+.unsplash-details__status {
   color: var(--color-text-secondary);
   font-size: 11.5px;
   line-height: 1.55;
   overflow-wrap: anywhere;
 }
 
-.bing-details__retry {
+.bing-details__retry,
+.unsplash-details__action {
   flex: none;
   height: 28px;
   padding: 0 10px;
