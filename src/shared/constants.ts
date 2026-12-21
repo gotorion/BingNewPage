@@ -12,6 +12,9 @@ export const BLUR_DEFAULT = 8;
 export const BLUR_MIN = 0;
 export const BLUR_MAX = 20;
 
+/** Bing 图片加载失败时的兜底纯色背景。 */
+export const FALLBACK_BACKGROUND_COLOR = '#1b2c3d';
+
 export const BING_HOME_URL = 'https://www.bing.com/';
 export const BING_SEARCH_URL = 'https://www.bing.com/search';
 

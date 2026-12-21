@@ -3,18 +3,13 @@ export type ResolvedTheme = 'light' | 'dark';
 
 export type ShortcutSource = 'manual' | 'frequent';
 
-export type GradientId = 'mist' | 'meadow' | 'peach' | 'ocean' | 'dusk' | 'forest';
-
 export interface ImageBackground {
   kind: 'bing-daily' | 'custom';
   overlay: number;
   blur: number;
 }
 
-export type BackgroundSetting =
-  | { kind: 'default' }
-  | { kind: 'gradient'; gradientId: GradientId }
-  | ImageBackground;
+export type BackgroundSetting = { kind: 'default' } | ImageBackground;
 
 export type BackgroundKind = BackgroundSetting['kind'];
 

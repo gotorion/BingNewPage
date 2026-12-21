@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { FALLBACK_IMAGE_BACKGROUND, GRADIENTS, getGradient } from '../shared/gradients';
-import { OVERLAY_MAX } from '../shared/constants';
+import { FALLBACK_BACKGROUND_COLOR, OVERLAY_MAX } from '../shared/constants';
 import type { BackgroundSetting } from '../shared/types';
 
 interface BackgroundLayerProps {
@@ -8,7 +7,7 @@ interface BackgroundLayerProps {
   imageUrl: string | null;
 }
 
-/** 纯展示的背景层：默认 / 渐变 / 图片（含备用渐变、遮罩与模糊）。 */
+/** 纯展示的背景层：默认纯色，或图片（含兜底纯色、遮罩与模糊）。 */
 export function BackgroundLayer({ background, imageUrl }: BackgroundLayerProps) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
 
@@ -20,24 +19,13 @@ export function BackgroundLayer({ background, imageUrl }: BackgroundLayerProps) 
     return null;
   }
 
-  if (background.kind === 'gradient') {
-    const gradient = getGradient(background.gradientId) ?? GRADIENTS[0];
-    return (
-      <div
-        className="background-layer background-layer--gradient"
-        style={{ backgroundImage: gradient.css }}
-        aria-hidden="true"
-      />
-    );
-  }
-
   const usableUrl = imageUrl && imageUrl !== failedUrl ? imageUrl : null;
   const overlayOpacity = Math.min(1, Math.max(0, background.overlay / OVERLAY_MAX));
 
   return (
     <div
       className="background-layer background-layer--media"
-      style={{ backgroundImage: FALLBACK_IMAGE_BACKGROUND }}
+      style={{ backgroundColor: FALLBACK_BACKGROUND_COLOR }}
       aria-hidden="true"
     >
       {usableUrl && (

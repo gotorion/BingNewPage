@@ -351,32 +351,10 @@ try {
 
   await page.screenshot({ path: path.join(artifactsDir, '03-home-dark.png') });
 
-  await step('选择内置渐变：白字配色、再次切换仍正常', async () => {
-    const panel = await openPanel();
-    await panel.getByRole('button', { name: '潮汐', exact: true }).click();
-    await page.locator('.background-layer--gradient').waitFor({ state: 'attached' });
-    await page.waitForFunction(
-      () => getComputedStyle(document.querySelector('.bing-logo__word')).color === 'rgb(255, 255, 255)',
-    );
-    assert.equal(
-      await page.locator('.shortcut-menu').count(),
-      0,
-    );
-    await waitForStorage(
-      (data) => data.settings?.appearance?.background?.kind === 'gradient' &&
-        data.settings.appearance.background.gradientId === 'ocean',
-      '渐变背景写入存储',
-    );
-    await closePanel();
-  });
-
-  await page.screenshot({ path: path.join(artifactsDir, '04-home-gradient.png') });
-
-  await step('刷新页面后主题、渐变和快捷方式仍然保留', async () => {
+  await step('刷新页面后主题和快捷方式仍然保留', async () => {
     await page.reload();
     await page.locator('.page').waitFor({ state: 'visible' });
     await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
-    await page.locator('.background-layer--gradient').waitFor({ state: 'attached' });
     assert.equal(await page.getByRole('link', { name: 'GitHub 代码', exact: true }).count(), 1);
     assert.equal(await page.getByRole('link', { name: '知乎', exact: true }).count(), 1);
   });
@@ -415,7 +393,7 @@ try {
   await step('选择 Bing 每日一图，成功后显示图片和署名', async () => {
     const panel = await openPanel();
     await panel.getByRole('button', { name: 'Bing 每日一图', exact: true }).click();
-    // 优先走真实网络；若运行环境访问不了 Bing，至少应看到备用渐变而不报错。
+    // 优先走真实网络；若运行环境访问不了 Bing，至少应看到备用背景而不报错。
     await page.waitForTimeout(600);
     await page
       .locator('.background-layer__image')
@@ -432,7 +410,7 @@ try {
         'Bing 壁纸设置写入存储',
       );
     } else {
-      console.log('    （当前环境无法访问 Bing 图片接口，已验证降级到备用渐变）');
+      console.log('    （当前环境无法访问 Bing 图片接口，已验证降级到备用背景）');
       assert.equal(await page.locator('.attribution').count(), 0);
       assert.ok((await panel.innerText()).includes('备用背景'));
     }
@@ -531,27 +509,23 @@ try {
     await page.locator('.toast', { hasText: '配置已导出' }).waitFor({ state: 'visible' });
   });
 
-  await step('导入修改后的配置即时生效（浅色 + 薄荷渐变 + 新标签页打开搜索）', async () => {
+  await step('导入修改后的配置即时生效（浅色 + 默认背景 + 新标签页打开搜索）', async () => {
     const panel = panelLocator();
     const exportPath = path.join(artifactsDir, 'exported-config.json');
     const config = JSON.parse(await readFile(exportPath, 'utf8'));
     config.settings.appearance.theme = 'light';
-    config.settings.appearance.background = { kind: 'gradient', gradientId: 'meadow' };
+    config.settings.appearance.background = { kind: 'default' };
     config.settings.search.openInNewTab = true;
-    const importPath = path.join(artifactsDir, 'import-meadow.json');
+    const importPath = path.join(artifactsDir, 'import-default-bg.json');
     await writeFile(importPath, JSON.stringify(config, null, 2), 'utf8');
     const importInput = panel.locator('input[type="file"][accept=".json,application/json"]');
     await importInput.setInputFiles(importPath);
     await page.locator('.toast', { hasText: '配置已导入' }).waitFor({ state: 'visible', timeout: 5000 });
     await page.waitForFunction(() => document.documentElement.dataset.theme === 'light');
-    await page.waitForFunction(
-      () =>
-        document.querySelector('.background-layer--gradient') !== null &&
-        document.querySelector('.background-layer--gradient').style.backgroundImage.includes('gradient'),
-    );
     const stored = await getStorage();
     assert.equal(stored.settings.search.openInNewTab, true);
-    assert.equal(stored.settings.appearance.background.gradientId, 'meadow');
+    assert.equal(stored.settings.appearance.background.kind, 'default');
+    assert.equal(await page.locator('.background-layer').count(), 0);
     await closePanel();
   });
 
@@ -566,7 +540,7 @@ try {
       timeout: 5000,
     });
     const after = await getStorage();
-    assert.equal(after.settings.appearance.background.gradientId, before.settings.appearance.background.gradientId);
+    assert.equal(after.settings.appearance.background.kind, before.settings.appearance.background.kind);
     assert.equal(after.settings.search.openInNewTab, true);
     await closePanel();
   });

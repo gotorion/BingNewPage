@@ -32,7 +32,6 @@ import {
   OVERLAY_DEFAULT,
 } from './shared/constants';
 import { createDefaultSettings, createDefaultShortcuts } from './shared/defaults';
-import { getGradient } from './shared/gradients';
 import type { ResolvedTheme, Settings, Shortcut } from './shared/types';
 import {
   createId,
@@ -268,13 +267,11 @@ export default function App() {
 
   const media = background.kind !== 'default';
   const ink: 'light' | 'dark' =
-    background.kind === 'gradient'
-      ? (getGradient(background.gradientId)?.ink ?? 'light')
-      : background.kind === 'default'
-        ? resolvedTheme === 'dark'
-          ? 'light'
-          : 'dark'
-        : 'light';
+    background.kind === 'default'
+      ? resolvedTheme === 'dark'
+        ? 'light'
+        : 'dark'
+      : 'light';
 
   const imageUrl =
     background.kind === 'bing-daily'

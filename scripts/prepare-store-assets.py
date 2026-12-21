@@ -33,8 +33,7 @@ SCREENSHOTS = [
     ("panel-background.png", "02-customize-panel.png"),
     ("home-bing-daily.png", "03-bing-daily-wallpaper.png"),
     ("home-custom.png", "04-custom-background.png"),
-    ("home-gradient.png", "05-gradient-background.png"),
-    ("home-dark.png", "06-dark-theme.png"),
+    ("home-dark.png", "05-dark-theme.png"),
 ]
 
 

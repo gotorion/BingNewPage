@@ -112,22 +112,24 @@ describe('normalizeSettings', () => {
     expect(normalizeSettings({ shortcuts: { source: 'history' } }).shortcuts.source).toBe('manual');
   });
 
-  it('drops unknown gradients and invalid theme values', () => {
+  it('drops invalid theme and legacy gradient backgrounds', () => {
     const result = normalizeSettings({
       appearance: {
         theme: 'neon',
-        background: { kind: 'gradient', gradientId: 'not-real' },
+        background: { kind: 'gradient', gradientId: 'dusk' },
       },
     });
     expect(result.appearance.theme).toBe('system');
     expect(result.appearance.background).toEqual({ kind: 'default' });
   });
 
-  it('keeps valid gradient backgrounds', () => {
+  it('keeps valid image backgrounds', () => {
     const result = normalizeSettings({
-      appearance: { background: { kind: 'gradient', gradientId: 'dusk' } },
+      appearance: {
+        background: { kind: 'bing-daily', overlay: 200, blur: 30 },
+      },
     });
-    expect(result.appearance.background).toEqual({ kind: 'gradient', gradientId: 'dusk' });
+    expect(result.appearance.background).toEqual({ kind: 'bing-daily', overlay: 70, blur: 20 });
   });
 });
 
@@ -151,7 +153,7 @@ describe('import / export', () => {
   it('round-trips a valid exported config', () => {
     const settings = createDefaultSettings();
     settings.appearance.theme = 'dark';
-    settings.appearance.background = { kind: 'gradient', gradientId: 'ocean' };
+    settings.appearance.background = { kind: 'bing-daily', overlay: 25, blur: 8 };
     const shortcuts: Shortcut[] = [
       { id: BUILTIN_BING_SHORTCUT_ID, title: 'Bing', url: 'https://www.bing.com/' },
       { id: 'github-id', title: 'GitHub', url: 'https://github.com/' },
@@ -208,6 +210,17 @@ describe('import / export', () => {
     expect(parsed.ok).toBe(true);
     if (parsed.ok) {
       expect(new Set(parsed.value.shortcuts.map((item) => item.id)).size).toBe(3);
+    }
+  });
+
+  it('downgrades legacy gradient background to default on import', () => {
+    const settings = createDefaultSettings();
+    const raw = JSON.parse(serializeConfig(settings, createDefaultShortcuts()));
+    raw.settings.appearance.background = { kind: 'gradient', gradientId: 'ocean' };
+    const parsed = parseImportConfig(JSON.stringify(raw));
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.value.settings.appearance.background).toEqual({ kind: 'default' });
     }
   });
 

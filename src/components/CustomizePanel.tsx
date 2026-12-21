@@ -18,14 +18,7 @@ import {
   OVERLAY_MAX,
   OVERLAY_MIN,
 } from '../shared/constants';
-import { GRADIENTS } from '../shared/gradients';
-import type {
-  BackgroundKind,
-  GradientId,
-  Settings,
-  Shortcut,
-  ThemeMode,
-} from '../shared/types';
+import type { BackgroundKind, Settings, Shortcut, ThemeMode } from '../shared/types';
 import { Favicon } from './Favicon';
 import {
   CheckIcon,
@@ -446,40 +439,6 @@ function BackgroundTab({
             )}
           </div>
         )}
-      </section>
-
-      <section className="panel-section">
-        <h3 className="panel-section__title">渐变</h3>
-        <div className="gradient-grid">
-          {GRADIENTS.map((gradient) => {
-            const selected =
-              background.kind === 'gradient' && background.gradientId === gradient.id;
-            return (
-              <button
-                key={gradient.id}
-                type="button"
-                className={`gradient-card${selected ? ' is-selected' : ''}`}
-                aria-pressed={selected}
-                onClick={() =>
-                  setBackground({ kind: 'gradient', gradientId: gradient.id as GradientId })
-                }
-              >
-                <span
-                  className="gradient-card__swatch"
-                  style={{ backgroundImage: gradient.css }}
-                  aria-hidden="true"
-                >
-                  {selected && (
-                    <span className="background-card__check">
-                      <CheckIcon size={12} />
-                    </span>
-                  )}
-                </span>
-                <span className="gradient-card__label">{gradient.name}</span>
-              </button>
-            );
-          })}
-        </div>
       </section>
 
       <section className="panel-section">
@@ -951,7 +910,7 @@ function ThemeTab({ theme, onChangeSettings }: ThemeTabProps) {
         })}
       </div>
       <p className="panel-hint">
-        主题会切换默认背景、文字、搜索框和面板的颜色；图片或渐变背景有自己的文字配色。
+        主题会切换默认背景、文字、搜索框和面板的颜色；图片背景有自己的文字配色。
       </p>
       <div className="theme-note">
         <span className="theme-note__swatch" aria-hidden="true" />

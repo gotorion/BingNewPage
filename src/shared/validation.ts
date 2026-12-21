@@ -10,7 +10,6 @@ import {
   OVERLAY_MIN,
 } from './constants';
 import { createDefaultSettings } from './defaults';
-import { isGradientId } from './gradients';
 import type {
   BackgroundSetting,
   ExportConfig,
@@ -228,9 +227,8 @@ export function normalizeSettings(raw: unknown): Settings {
   let background: BackgroundSetting = defaults.appearance.background;
   const rawBackground = appearance.background;
   if (isRecord(rawBackground)) {
-    if (rawBackground.kind === 'gradient' && isGradientId(rawBackground.gradientId)) {
-      background = { kind: 'gradient', gradientId: rawBackground.gradientId };
-    } else if (rawBackground.kind === 'bing-daily' || rawBackground.kind === 'custom') {
+    // 旧存储中的渐变背景已移除，读取时降级为默认背景。
+    if (rawBackground.kind === 'bing-daily' || rawBackground.kind === 'custom') {
       background = normalizeImageBackgroundFields(rawBackground, rawBackground.kind);
     }
   }
@@ -254,11 +252,9 @@ function parseStrictBackground(raw: unknown): Result<BackgroundSetting> {
   if (raw.kind === 'default') {
     return { ok: true, value: { kind: 'default' } };
   }
+  // 兼容旧配置：渐变背景已移除，导入时降级为默认背景。
   if (raw.kind === 'gradient') {
-    if (!isGradientId(raw.gradientId)) {
-      return { ok: false, error: '外观设置无效：不认识的渐变背景' };
-    }
-    return { ok: true, value: { kind: 'gradient', gradientId: raw.gradientId } };
+    return { ok: true, value: { kind: 'default' } };
   }
   if (raw.kind === 'bing-daily' || raw.kind === 'custom') {
     if (

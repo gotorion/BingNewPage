@@ -151,10 +151,6 @@ fieldset {
   pointer-events: none;
 }
 
-.background-layer--gradient {
-  animation: bg-fade 300ms ease-out both;
-}
-
 .background-layer__image {
   position: absolute;
   inset: -36px;
@@ -1080,7 +1076,7 @@ fieldset {
 }
 
 .background-card__preview--bing {
-  background-image: linear-gradient(135deg, #172436 0%, #274d6e 48%, #5e88a8 100%);
+  background-color: #1b2c3d;
   color: #ffffff;
 }
 
@@ -1162,65 +1158,6 @@ fieldset {
   height: 28px;
   padding: 0 10px;
   font-size: 12px;
-}
-
-.gradient-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px 8px;
-}
-
-.gradient-card {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 5px;
-  min-width: 0;
-  border-radius: 10px;
-  color: var(--color-text-secondary);
-  text-align: left;
-}
-
-.gradient-card__swatch {
-  position: relative;
-  display: block;
-  aspect-ratio: 16 / 10;
-  overflow: hidden;
-  border: 1px solid rgba(128, 128, 128, 0.2);
-  border-radius: 10px;
-  transition:
-    transform 160ms ease,
-    box-shadow 120ms ease,
-    border-color 120ms ease;
-}
-
-.gradient-card:hover .gradient-card__swatch {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
-}
-
-.gradient-card.is-selected .gradient-card__swatch {
-  border-color: var(--color-accent);
-  box-shadow: 0 0 0 2px var(--color-accent);
-}
-
-.gradient-card__swatch .background-card__check {
-  top: 4px;
-  right: 4px;
-  width: 18px;
-  height: 18px;
-}
-
-.gradient-card__label {
-  padding-left: 2px;
-  color: var(--color-text-secondary);
-  font-size: 12px;
-  line-height: 1.35;
-}
-
-.gradient-card.is-selected .gradient-card__label {
-  color: var(--color-text);
-  font-weight: 500;
 }
 
 .custom-bg {
