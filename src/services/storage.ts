@@ -86,19 +86,6 @@ export async function saveShortcuts(shortcuts: Shortcut[]): Promise<void> {
   notifyFallback({ shortcuts });
 }
 
-export async function saveAll(settings: Settings, shortcuts: Shortcut[]): Promise<void> {
-  if (hasChromeStorage()) {
-    await chrome.storage.local.set({
-      [SETTINGS_KEY]: settings,
-      [SHORTCUTS_KEY]: shortcuts,
-    });
-    return;
-  }
-  writeFallback(FALLBACK_SETTINGS_KEY, settings);
-  writeFallback(FALLBACK_SHORTCUTS_KEY, shortcuts);
-  notifyFallback({ settings, shortcuts });
-}
-
 /**
  * 监听其他新标签页/其他上下文对本地配置的改动。
  * 返回取消监听的函数。

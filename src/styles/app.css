@@ -937,54 +937,6 @@ fieldset {
   outline-offset: -2px;
 }
 
-.customize-panel__footer {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 10px 20px 12px;
-  border-top: 1px solid var(--color-border);
-  background: var(--color-surface);
-}
-
-.customize-panel__footer-label {
-  color: var(--color-text-secondary);
-  font-size: 11px;
-  line-height: 1.5;
-  letter-spacing: 0.05em;
-}
-
-.customize-panel__footer-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 2px 4px;
-  color: var(--color-text-secondary);
-  font-size: 12px;
-}
-
-.footer-action {
-  padding: 4px 6px;
-  border-radius: 6px;
-  color: var(--color-text-secondary);
-  font-size: 12px;
-  line-height: 1.5;
-  transition:
-    background-color 120ms ease,
-    color 120ms ease;
-}
-
-.footer-action:hover {
-  background: var(--color-hover);
-  color: var(--color-accent);
-}
-
-.footer-action--danger:hover {
-  color: var(--color-danger);
-}
-
 .panel-section {
   padding: 18px 0 6px;
 }

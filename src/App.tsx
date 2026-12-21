@@ -11,23 +11,19 @@ import { Toast, type ToastState } from './components/Toast';
 import { useSystemTheme } from './hooks/useSystemTheme';
 import { useTopSites } from './hooks/useTopSites';
 import { useWallpaperAssets } from './hooks/useWallpaperAssets';
-import { localDateKey } from './services/bingWallpaper';
 import { processCustomImage } from './services/imageProcessor';
 import {
   loadData,
-  saveAll,
   saveSettings,
   saveShortcuts,
   subscribeStorage,
 } from './services/storage';
 import {
   deleteCustomWallpaper,
-  getCustomWallpaper,
   putCustomWallpaper,
 } from './services/wallpaperCache';
 import {
   BLUR_DEFAULT,
-  MAX_CONFIG_FILE_BYTES,
   MAX_SHORTCUTS,
   OVERLAY_DEFAULT,
 } from './shared/constants';
@@ -37,8 +33,6 @@ import {
   createId,
   normalizeSettings,
   normalizeStoredShortcuts,
-  parseImportConfig,
-  serializeConfig,
   type ShortcutDraft,
 } from './shared/validation';
 
@@ -47,7 +41,7 @@ type ShortcutDialogState =
   | { mode: 'edit'; shortcut: Shortcut }
   | null;
 
-type ConfirmState = 'reset' | 'remove-custom' | null;
+type ConfirmState = 'remove-custom' | null;
 
 const SETTINGS_SAVE_DEBOUNCE_MS = 150;
 
@@ -186,14 +180,6 @@ export default function App() {
       void persistSettingsNow(pending);
     }
   }, [persistSettingsNow]);
-
-  const clearPendingSettingsSave = useCallback(() => {
-    if (saveTimerRef.current !== null) {
-      window.clearTimeout(saveTimerRef.current);
-      saveTimerRef.current = null;
-    }
-    pendingSettingsRef.current = null;
-  }, []);
 
   const updateSettings = useCallback(
     (updater: (previous: Settings) => Settings) => {
@@ -411,113 +397,6 @@ export default function App() {
     showToast('已移除自定义图片');
   }, [refreshCustom, showToast, updateSettings]);
 
-  /* ------------------------------- 导入 / 导出 / 重置 ----------------------- */
-
-  const handleExportConfig = useCallback(() => {
-    try {
-      const json = serializeConfig(settingsRef.current, shortcutsRef.current);
-      const blob = new Blob([json], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement('a');
-      anchor.href = url;
-      anchor.download = `bingnewpage-config-${localDateKey()}.json`;
-      document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showToast('配置已导出（自定义图片不包含在配置文件中）');
-    } catch (error) {
-      console.error('导出配置失败', error);
-      showToast('导出失败，请重试', 'error');
-    }
-  }, [showToast]);
-
-  const handleImportConfig = useCallback(
-    async (file: File) => {
-      if (file.size > MAX_CONFIG_FILE_BYTES) {
-        showToast('导入失败：配置文件过大', 'error');
-        return;
-      }
-      let text: string;
-      try {
-        text = await file.text();
-      } catch (error) {
-        console.error('读取配置文件失败', error);
-        showToast('导入失败：无法读取文件', 'error');
-        return;
-      }
-
-      const parsed = parseImportConfig(text);
-      if (!parsed.ok) {
-        showToast(`导入失败：${parsed.error}`, 'error');
-        return;
-      }
-
-      let nextSettings = parsed.value.settings;
-      const nextShortcuts = parsed.value.shortcuts;
-      if (nextSettings.appearance.background.kind === 'custom') {
-        let hasCustomImage = false;
-        try {
-          hasCustomImage = (await getCustomWallpaper()) !== null;
-        } catch (error) {
-          console.warn('检查自定义图片失败', error);
-        }
-        if (!hasCustomImage) {
-          nextSettings = {
-            ...nextSettings,
-            appearance: {
-              ...nextSettings.appearance,
-              background: { kind: 'default' },
-            },
-          };
-        }
-      }
-
-      clearPendingSettingsSave();
-      try {
-        await saveAll(nextSettings, nextShortcuts);
-      } catch (error) {
-        console.error('写入导入配置失败', error);
-        showToast('导入失败：无法写入本地存储', 'error');
-        return;
-      }
-      settingsRef.current = nextSettings;
-      shortcutsRef.current = nextShortcuts;
-      setSettings(nextSettings);
-      setShortcuts(nextShortcuts);
-      showToast('配置已导入');
-    },
-    [clearPendingSettingsSave, showToast],
-  );
-
-  const handleConfirmReset = useCallback(async () => {
-    clearPendingSettingsSave();
-    const nextSettings = createDefaultSettings();
-    const nextShortcuts = createDefaultShortcuts();
-    let saveFailed = false;
-    try {
-      await deleteCustomWallpaper();
-    } catch (error) {
-      console.warn('清理自定义图片失败', error);
-    }
-    try {
-      await saveAll(nextSettings, nextShortcuts);
-    } catch (error) {
-      console.error('恢复默认设置写入失败', error);
-      saveFailed = true;
-    }
-    settingsRef.current = nextSettings;
-    shortcutsRef.current = nextShortcuts;
-    setSettings(nextSettings);
-    setShortcuts(nextShortcuts);
-    refreshCustom();
-    setConfirm(null);
-    showToast(
-      saveFailed ? '已恢复默认，但写入本地存储失败' : '已恢复默认设置',
-      saveFailed ? 'error' : 'info',
-    );
-  }, [clearPendingSettingsSave, refreshCustom, showToast]);
-
   /* --------------------------------- 渲染 --------------------------------- */
 
   const attribution = useMemo(() => {
@@ -593,9 +472,6 @@ export default function App() {
           onUploadImage={handleUploadImage}
           onRequestRemoveCustomImage={() => setConfirm('remove-custom')}
           onRetryBing={wallpaper.retryBing}
-          onExportConfig={handleExportConfig}
-          onImportConfig={handleImportConfig}
-          onRequestReset={() => setConfirm('reset')}
         />
       )}
 
@@ -606,19 +482,6 @@ export default function App() {
           initial={shortcutDialog.mode === 'edit' ? shortcutDialog.shortcut : undefined}
           onSubmit={handleSubmitShortcut}
           onClose={() => setShortcutDialog(null)}
-        />
-      )}
-
-      {confirm === 'reset' && (
-        <ConfirmDialog
-          title="恢复默认设置？"
-          message="背景、主题、搜索设置和快捷方式都会恢复初始状态，已上传的自定义图片也会被删除。此操作无法撤销。"
-          confirmLabel="恢复默认"
-          danger
-          onConfirm={() => {
-            void handleConfirmReset();
-          }}
-          onClose={() => setConfirm(null)}
         />
       )}
 

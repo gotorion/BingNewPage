@@ -34,14 +34,6 @@ export interface Shortcut {
   url: string;
 }
 
-export interface ExportConfig {
-  app: 'BingNewPage';
-  schemaVersion: 1;
-  exportedAt: string;
-  settings: Settings;
-  shortcuts: Shortcut[];
-}
-
 export interface BingWallpaperMeta {
   title: string;
   copyright: string;

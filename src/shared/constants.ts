@@ -20,5 +20,3 @@ export const BING_SEARCH_URL = 'https://www.bing.com/search';
 
 export const BING_WALLPAPER_API =
   'https://www.bing.com/HPImageArchive.aspx?format=js&idx=0&n=1&mkt=zh-CN';
-
-export const MAX_CONFIG_FILE_BYTES = 1024 * 1024;

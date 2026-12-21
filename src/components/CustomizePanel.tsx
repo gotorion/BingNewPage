@@ -49,9 +49,6 @@ interface CustomizePanelProps {
   onUploadImage: (file: File) => Promise<void>;
   onRequestRemoveCustomImage: () => void;
   onRetryBing: () => void;
-  onExportConfig: () => void;
-  onImportConfig: (file: File) => Promise<void>;
-  onRequestReset: () => void;
 }
 
 const TABS: { id: TabId; label: string }[] = [
@@ -75,13 +72,9 @@ export function CustomizePanel({
   onUploadImage,
   onRequestRemoveCustomImage,
   onRetryBing,
-  onExportConfig,
-  onImportConfig,
-  onRequestReset,
 }: CustomizePanelProps) {
   const [activeTab, setActiveTab] = useState<TabId>('background');
   const tablistRef = useRef<HTMLDivElement>(null);
-  const importInputRef = useRef<HTMLInputElement>(null);
 
   const focusTab = (tabId: TabId) => {
     window.requestAnimationFrame(() => {
@@ -200,44 +193,6 @@ export function CustomizePanel({
             />
           )}
         </div>
-
-        <footer className="customize-panel__footer">
-          <span className="customize-panel__footer-label">备份与恢复</span>
-          <div className="customize-panel__footer-actions">
-            <button type="button" className="footer-action" onClick={onExportConfig}>
-              导出配置
-            </button>
-            <span aria-hidden="true">·</span>
-            <button
-              type="button"
-              className="footer-action"
-              onClick={() => importInputRef.current?.click()}
-            >
-              导入配置
-            </button>
-            <span aria-hidden="true">·</span>
-            <button
-              type="button"
-              className="footer-action footer-action--danger"
-              onClick={onRequestReset}
-            >
-              恢复默认
-            </button>
-          </div>
-          <input
-            ref={importInputRef}
-            type="file"
-            accept=".json,application/json"
-            hidden
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              event.target.value = '';
-              if (file) {
-                void onImportConfig(file);
-              }
-            }}
-          />
-        </footer>
       </div>
     </Modal>
   );

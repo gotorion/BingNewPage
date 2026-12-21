@@ -1,13 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { BUILTIN_BING_SHORTCUT_ID, createDefaultSettings, createDefaultShortcuts } from '../src/shared/defaults';
-import type { Shortcut } from '../src/shared/types';
+import { createDefaultSettings } from '../src/shared/defaults';
 import {
   getShortcutDraftErrors,
   normalizeSettings,
   normalizeStoredShortcuts,
   normalizeUrlInput,
-  parseImportConfig,
-  serializeConfig,
   validateShortcutDraft,
 } from '../src/shared/validation';
 
@@ -146,106 +143,5 @@ describe('normalizeStoredShortcuts', () => {
     expect(new Set(result!.map((item) => item.id)).size).toBe(10);
     expect(result![0].title).toBe('Site 0');
     expect(normalizeStoredShortcuts('not-an-array')).toBeNull();
-  });
-});
-
-describe('import / export', () => {
-  it('round-trips a valid exported config', () => {
-    const settings = createDefaultSettings();
-    settings.appearance.theme = 'dark';
-    settings.appearance.background = { kind: 'bing-daily', overlay: 25, blur: 8 };
-    const shortcuts: Shortcut[] = [
-      { id: BUILTIN_BING_SHORTCUT_ID, title: 'Bing', url: 'https://www.bing.com/' },
-      { id: 'github-id', title: 'GitHub', url: 'https://github.com/' },
-    ];
-    const text = serializeConfig(settings, shortcuts);
-    const parsed = parseImportConfig(text);
-    expect(parsed).toEqual({ ok: true, value: { settings, shortcuts } });
-  });
-
-  it('rejects malformed JSON and incompatible configs', () => {
-    expect(parseImportConfig('{oops').ok).toBe(false);
-    expect(parseImportConfig('[]').ok).toBe(false);
-    expect(parseImportConfig(JSON.stringify({ schemaVersion: 2 })).ok).toBe(false);
-    expect(
-      parseImportConfig(JSON.stringify({ app: 'Other', schemaVersion: 1, settings: {}, shortcuts: [] })).ok,
-    ).toBe(false);
-  });
-
-  it('rejects invalid settings and shortcuts without partial imports', () => {
-    const settings = createDefaultSettings();
-    const shortcuts = createDefaultShortcuts();
-    const base = JSON.parse(serializeConfig(settings, shortcuts));
-
-    const badTheme = structuredClone(base);
-    badTheme.settings.appearance.theme = 'seaside';
-    expect(parseImportConfig(JSON.stringify(badTheme)).ok).toBe(false);
-
-    const badOverlay = structuredClone(base);
-    badOverlay.settings.appearance.background = { kind: 'bing-daily', overlay: 95, blur: 8 };
-    expect(parseImportConfig(JSON.stringify(badOverlay)).ok).toBe(false);
-
-    const badShortcut = structuredClone(base);
-    badShortcut.shortcuts[0].url = 'javascript:alert(1)';
-    expect(parseImportConfig(JSON.stringify(badShortcut)).ok).toBe(false);
-
-    const tooMany = structuredClone(base);
-    tooMany.shortcuts = Array.from({ length: 11 }, (_, index) => ({
-      id: `id-${index}`,
-      title: `Site ${index}`,
-      url: `https://example${index}.com/`,
-    }));
-    expect(parseImportConfig(JSON.stringify(tooMany)).ok).toBe(false);
-  });
-
-  it('repairs duplicate or missing shortcut ids on import', () => {
-    const settings = createDefaultSettings();
-    const raw = JSON.parse(serializeConfig(settings, createDefaultShortcuts()));
-    raw.shortcuts = [
-      { id: 'same', title: 'A', url: 'https://a.example/' },
-      { id: 'same', title: 'B', url: 'https://b.example/' },
-      { title: 'C', url: 'https://c.example/' },
-    ];
-    const parsed = parseImportConfig(JSON.stringify(raw));
-    expect(parsed.ok).toBe(true);
-    if (parsed.ok) {
-      expect(new Set(parsed.value.shortcuts.map((item) => item.id)).size).toBe(3);
-    }
-  });
-
-  it('downgrades legacy gradient background to default on import', () => {
-    const settings = createDefaultSettings();
-    const raw = JSON.parse(serializeConfig(settings, createDefaultShortcuts()));
-    raw.settings.appearance.background = { kind: 'gradient', gradientId: 'ocean' };
-    const parsed = parseImportConfig(JSON.stringify(raw));
-    expect(parsed.ok).toBe(true);
-    if (parsed.ok) {
-      expect(parsed.value.settings.appearance.background).toEqual({ kind: 'default' });
-    }
-  });
-
-  it('round-trips the shortcut source setting', () => {
-    const settings = createDefaultSettings();
-    settings.shortcuts.source = 'frequent';
-    const parsed = parseImportConfig(serializeConfig(settings, createDefaultShortcuts()));
-    expect(parsed.ok).toBe(true);
-    if (parsed.ok) {
-      expect(parsed.value.settings.shortcuts.source).toBe('frequent');
-    }
-  });
-
-  it('accepts legacy configs without shortcut source and rejects invalid source', () => {
-    const settings = createDefaultSettings();
-    const raw = JSON.parse(serializeConfig(settings, createDefaultShortcuts()));
-    delete raw.settings.shortcuts;
-    const legacy = parseImportConfig(JSON.stringify(raw));
-    expect(legacy.ok).toBe(true);
-    if (legacy.ok) {
-      expect(legacy.value.settings.shortcuts.source).toBe('manual');
-    }
-
-    const bad = structuredClone(JSON.parse(serializeConfig(settings, createDefaultShortcuts())));
-    bad.settings.shortcuts = { source: 'history' };
-    expect(parseImportConfig(JSON.stringify(bad)).ok).toBe(false);
   });
 });

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, mkdir, writeFile, readFile } from 'node:fs/promises';
+import { mkdtemp, rm, mkdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -421,7 +421,7 @@ try {
     await page.screenshot({ path: path.join(artifactsDir, '05-home-bing-daily.png') });
   }
 
-  console.log('\n自定义面板：上传、滑杆、导入导出与重置');
+  console.log('\n自定义面板：上传、滑杆与移除');
   await step('上传本地图片设为背景并压缩为 WebP', async () => {
     const panel = await openPanel();
     const imageInput = panel.locator('input[type="file"][accept="image/jpeg,image/png,image/webp"]');
@@ -490,62 +490,11 @@ try {
     await page.screenshot({ path: path.join(artifactsDir, '06-home-custom-image.png') });
   });
 
-  await step('导出配置为有效 JSON，自定义图片不包含在配置中', async () => {
-    const panel = await openPanel();
-    const [download] = await Promise.all([
-      page.waitForEvent('download'),
-      panel.getByRole('button', { name: '导出配置', exact: true }).click(),
-    ]);
-    assert.match(download.suggestedFilename(), /^bingnewpage-config-\d{4}-\d{2}-\d{2}\.json$/);
-    const exportPath = path.join(artifactsDir, 'exported-config.json');
-    await download.saveAs(exportPath);
-    const exported = JSON.parse(await readFile(exportPath, 'utf8'));
-    assert.equal(exported.app, 'BingNewPage');
-    assert.equal(exported.schemaVersion, 1);
-    assert.equal(exported.settings.appearance.background.kind, 'custom');
-    assert.equal(exported.settings.appearance.theme, 'dark');
-    assert.equal(exported.shortcuts.length, 3);
-    assert.ok(!('blob' in exported));
-    await page.locator('.toast', { hasText: '配置已导出' }).waitFor({ state: 'visible' });
-  });
-
-  await step('导入修改后的配置即时生效（浅色 + 默认背景 + 新标签页打开搜索）', async () => {
-    const panel = panelLocator();
-    const exportPath = path.join(artifactsDir, 'exported-config.json');
-    const config = JSON.parse(await readFile(exportPath, 'utf8'));
-    config.settings.appearance.theme = 'light';
-    config.settings.appearance.background = { kind: 'default' };
-    config.settings.search.openInNewTab = true;
-    const importPath = path.join(artifactsDir, 'import-default-bg.json');
-    await writeFile(importPath, JSON.stringify(config, null, 2), 'utf8');
-    const importInput = panel.locator('input[type="file"][accept=".json,application/json"]');
-    await importInput.setInputFiles(importPath);
-    await page.locator('.toast', { hasText: '配置已导入' }).waitFor({ state: 'visible', timeout: 5000 });
-    await page.waitForFunction(() => document.documentElement.dataset.theme === 'light');
-    const stored = await getStorage();
-    assert.equal(stored.settings.search.openInNewTab, true);
-    assert.equal(stored.settings.appearance.background.kind, 'default');
-    assert.equal(await page.locator('.background-layer').count(), 0);
-    await closePanel();
-  });
-
-  await step('导入非法 JSON 显示错误且不改变当前配置', async () => {
-    const panel = await openPanel();
-    const before = await getStorage();
-    const badPath = path.join(artifactsDir, 'invalid-config.json');
-    await writeFile(badPath, '{ this is not json', 'utf8');
-    await panel.locator('input[type="file"][accept=".json,application/json"]').setInputFiles(badPath);
-    await page.locator('.toast', { hasText: '导入失败：文件不是有效的 JSON' }).waitFor({
-      state: 'visible',
-      timeout: 5000,
-    });
-    const after = await getStorage();
-    assert.equal(after.settings.appearance.background.kind, before.settings.appearance.background.kind);
-    assert.equal(after.settings.search.openInNewTab, true);
-    await closePanel();
-  });
-
   await step('搜索结果改为新标签页打开时 window.open 生效', async () => {
+    const panel = await openPanel();
+    await selectPanelTab(panel, '搜索');
+    await panel.locator('input[name="open-in-new-tab"]').nth(1).check();
+    await closePanel();
     const input = page.locator('.search__input');
     await input.fill('测试新标签页打开');
     const [newPage] = await Promise.all([
@@ -557,24 +506,6 @@ try {
     assert.equal(opened.hostname, 'www.bing.com');
     assert.equal(opened.searchParams.get('q'), '测试新标签页打开');
     await newPage.close();
-  });
-
-  await step('保存的自定义图片不会因为导入其它背景而丢失', async () => {
-    const exists = await page.evaluate(async () => {
-      const db = await new Promise((resolve, reject) => {
-        const request = indexedDB.open('bingnewpage-wallpapers', 1);
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
-      });
-      const value = await new Promise((resolve, reject) => {
-        const request = db.transaction('custom-wallpapers').objectStore('custom-wallpapers').get('current');
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
-      });
-      db.close();
-      return Boolean(value?.blob);
-    });
-    assert.equal(exists, true);
   });
 
   await step('移除自定义图片需要确认，确认后回到默认背景', async () => {
@@ -596,34 +527,8 @@ try {
     );
     assert.equal(await panel.getByRole('button', { name: '我的图片', exact: true }).count(), 0);
     assert.equal(await page.locator('.background-layer').count(), 0);
-  });
-
-  await step('恢复默认：确认后主题、背景和快捷方式全部回到初始状态', async () => {
-    const panel = panelLocator();
-    await panel.getByRole('button', { name: '恢复默认', exact: true }).click();
-    const confirm = page.getByRole('dialog', { name: '恢复默认设置？' });
-    await confirm.waitFor({ state: 'visible' });
-    await confirm.getByRole('button', { name: '取消', exact: true }).click();
-    await confirm.waitFor({ state: 'detached' });
-    // 取消不会改变任何设置。
-    assert.equal((await getStorage()).shortcuts.length, 3);
-    await panel.getByRole('button', { name: '恢复默认', exact: true }).click();
-    const confirmAgain = page.getByRole('dialog', { name: '恢复默认设置？' });
-    await confirmAgain.getByRole('button', { name: '恢复默认', exact: true }).click();
-    await confirmAgain.waitFor({ state: 'detached' });
-    await page.locator('.toast', { hasText: '已恢复默认设置' }).waitFor({ state: 'visible' });
-    await waitForStorage(
-      (data) =>
-        data.shortcuts?.length === 1 &&
-        data.shortcuts[0]?.title === 'Bing' &&
-        data.settings?.appearance?.theme === 'system' &&
-        data.settings?.appearance?.background?.kind === 'default' &&
-        data.settings?.search?.openInNewTab === false,
-      '恢复默认写入存储',
-    );
-    await closePanel();
-    await page.waitForFunction(() => document.querySelectorAll('.shortcut').length === 2);
-    assert.equal(await page.locator('.background-layer').count(), 0);
+    // 触发按钮已从 DOM 移除，焦点不在面板内，改用关闭按钮退出。
+    await panel.getByRole('button', { name: '关闭自定义面板' }).click();
   });
 
   console.log('\n窄屏与错误检查');
