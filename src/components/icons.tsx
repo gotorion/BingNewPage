@@ -47,12 +47,3 @@ export function CheckIcon(props: IconProps) {
     </Svg>
   );
 }
-
-export function UploadIcon(props: IconProps) {
-  return (
-    <Svg {...props}>
-      <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5" />
-      <path d="M4.5 15.5v2.2A2.3 2.3 0 0 0 6.8 20h10.4a2.3 2.3 0 0 0 2.3-2.3v-2.2" />
-    </Svg>
-  );
-}

@@ -1,15 +1,10 @@
-import type {
-  BingWallpaperRecord,
-  CustomWallpaperRecord,
-  UnsplashWallpaperRecord,
-} from '../shared/types';
+import type { BingWallpaperRecord, UnsplashWallpaperRecord } from '../shared/types';
 
 const DB_NAME = 'bingnewpage-wallpapers';
 const DB_VERSION = 2;
 const BING_STORE = 'bing-wallpapers';
 const UNSPLASH_STORE = 'unsplash-wallpapers';
-const CUSTOM_STORE = 'custom-wallpapers';
-const CURRENT_KEY = 'current';
+const UNSPLASH_KEY = 'current';
 
 let databasePromise: Promise<IDBDatabase> | null = null;
 
@@ -36,9 +31,6 @@ function openDatabase(): Promise<IDBDatabase> {
       }
       if (!db.objectStoreNames.contains(UNSPLASH_STORE)) {
         db.createObjectStore(UNSPLASH_STORE, { keyPath: 'id' });
-      }
-      if (!db.objectStoreNames.contains(CUSTOM_STORE)) {
-        db.createObjectStore(CUSTOM_STORE, { keyPath: 'id' });
       }
     };
     request.onsuccess = () => {
@@ -159,25 +151,12 @@ export async function pruneBingWallpapers(maxCount: number): Promise<void> {
 }
 
 export async function getUnsplashWallpaper(): Promise<UnsplashWallpaperRecord | null> {
-  const record = await readOne<UnsplashWallpaperRecord>(UNSPLASH_STORE, CURRENT_KEY);
+  const record = await readOne<UnsplashWallpaperRecord>(UNSPLASH_STORE, UNSPLASH_KEY);
   return record && record.blob instanceof Blob ? record : null;
 }
 
 export async function putUnsplashWallpaper(record: UnsplashWallpaperRecord): Promise<void> {
-  await putOne(UNSPLASH_STORE, { ...record, id: CURRENT_KEY });
-}
-
-export async function getCustomWallpaper(): Promise<CustomWallpaperRecord | null> {
-  const record = await readOne<CustomWallpaperRecord>(CUSTOM_STORE, CURRENT_KEY);
-  return record && record.blob instanceof Blob ? record : null;
-}
-
-export async function putCustomWallpaper(record: CustomWallpaperRecord): Promise<void> {
-  await putOne(CUSTOM_STORE, { ...record, id: CURRENT_KEY });
-}
-
-export async function deleteCustomWallpaper(): Promise<void> {
-  await deleteOne(CUSTOM_STORE, CURRENT_KEY);
+  await putOne(UNSPLASH_STORE, { ...record, id: UNSPLASH_KEY });
 }
 
 /** 仅测试用：忘记缓存的数据库连接。 */

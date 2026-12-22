@@ -1,22 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BackgroundLayer } from './components/BackgroundLayer';
-import { ConfirmDialog } from './components/ConfirmDialog';
 import { CustomizeButton } from './components/CustomizeButton';
 import { CustomizePanel } from './components/CustomizePanel';
 import { Toast, type ToastState } from './components/Toast';
 import { useSystemTheme } from './hooks/useSystemTheme';
 import { useWallpaperAssets } from './hooks/useWallpaperAssets';
-import { processCustomImage } from './services/imageProcessor';
 import { loadSettings, saveSettings, subscribeStorage } from './services/storage';
-import {
-  deleteCustomWallpaper,
-  putCustomWallpaper,
-} from './services/wallpaperCache';
 import { createDefaultSettings } from './shared/defaults';
 import type { Settings } from './shared/types';
 import { normalizeSettings } from './shared/validation';
-
-type ConfirmState = 'remove-custom' | null;
 
 const SETTINGS_SAVE_DEBOUNCE_MS = 150;
 
@@ -24,7 +16,6 @@ export default function App() {
   const systemTheme = useSystemTheme();
   const [settings, setSettings] = useState<Settings>(() => createDefaultSettings());
   const [panelOpen, setPanelOpen] = useState(false);
-  const [confirm, setConfirm] = useState<ConfirmState>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
 
   const settingsRef = useRef(settings);
@@ -183,7 +174,6 @@ export default function App() {
 
   const background = settings.appearance.background;
   const wallpaper = useWallpaperAssets(background.kind);
-  const { refreshCustom } = wallpaper;
 
   const media = background.kind !== 'default';
   const ink: 'light' | 'dark' =
@@ -198,64 +188,7 @@ export default function App() {
       ? wallpaper.bing.url
       : background.kind === 'unsplash'
         ? wallpaper.unsplash.url
-        : background.kind === 'custom'
-          ? wallpaper.customUrl
-          : null;
-
-  /* ------------------------------- 自定义图片 ------------------------------- */
-
-  const handleUploadImage = useCallback(
-    async (file: File) => {
-      const processed = await processCustomImage(file);
-      try {
-        await putCustomWallpaper({
-          id: 'current',
-          blob: processed.blob,
-          mimeType: processed.blob.type || 'image/webp',
-          width: processed.width,
-          height: processed.height,
-          updatedAt: Date.now(),
-        });
-      } catch (error) {
-        console.error('保存自定义图片失败', error);
-        throw new Error('保存图片失败，浏览器本地存储空间可能不足');
-      }
-
-      refreshCustom();
-      updateSettings((previous) => ({
-        ...previous,
-        appearance: { ...previous.appearance, background: { kind: 'custom' } },
-      }));
-      showToast('自定义图片已设置');
-    },
-    [refreshCustom, showToast, updateSettings],
-  );
-
-  const handleConfirmRemoveCustom = useCallback(async () => {
-    try {
-      await deleteCustomWallpaper();
-    } catch (error) {
-      console.error('移除自定义图片失败', error);
-      showToast('移除图片失败，请重试', 'error');
-      setConfirm(null);
-      return;
-    }
-    refreshCustom();
-    updateSettings((previous) => {
-      if (previous.appearance.background.kind !== 'custom') {
-        return previous;
-      }
-      return {
-        ...previous,
-        appearance: {
-          ...previous.appearance,
-          background: { kind: 'default' },
-        },
-      };
-    });
-    setConfirm(null);
-    showToast('已移除自定义图片');
-  }, [refreshCustom, showToast, updateSettings]);
+        : null;
 
   /* --------------------------------- 渲染 --------------------------------- */
 
@@ -316,23 +249,8 @@ export default function App() {
           wallpaper={wallpaper}
           onClose={() => setPanelOpen(false)}
           onChangeSettings={updateSettings}
-          onUploadImage={handleUploadImage}
-          onRequestRemoveCustomImage={() => setConfirm('remove-custom')}
           onRetryBing={wallpaper.retryBing}
           onShuffleUnsplash={wallpaper.shuffleUnsplash}
-        />
-      )}
-
-      {confirm === 'remove-custom' && (
-        <ConfirmDialog
-          title="移除自定义图片？"
-          message="移除后无法恢复，当前自定义背景会改为默认背景。"
-          confirmLabel="移除"
-          danger
-          onConfirm={() => {
-            void handleConfirmRemoveCustom();
-          }}
-          onClose={() => setConfirm(null)}
         />
       )}
 

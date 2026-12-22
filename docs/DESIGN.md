@@ -18,7 +18,7 @@
 ```
 
 - 背景层绝对定位铺满 `.page`，图片用 `object-fit: cover` 居中裁切，按原样显示（不加遮罩、不加模糊）。
-- 左下角署名仅在 Bing / Unsplash 图片加载成功时出现，可点击打开来源页面；默认纯色和自定义图片不显示署名。
+- 左下角署名仅在 Bing / Unsplash 图片加载成功时出现，可点击打开来源页面；默认纯色背景不显示署名。
 - 右下角「自定义新标签页」是主页上唯一的交互入口，固定定位。
 - 主题固定跟随系统：决定默认纯色背景、设置面板和弹窗配色；图片背景时主页文字使用浅色配色。
 - 最小按 360px 宽设计；`prefers-reduced-motion` 下动画立即完成。
@@ -30,7 +30,6 @@
 | 默认（初始值） | 跟随主题的纯色页面 | 无 | 不发出任何图片请求 |
 | Bing 每日一图 | 全屏 cover 图片，原样显示 | 需要，取不到时用备用纯色背景 | 通过 Bing 公开图片接口获取 4K（3840×2160）UHD 图片并缓存最近 3 张；UHD 不可用时退回 1920×1080 |
 | Unsplash 精选图 | 全屏 cover 图片，原样显示 | 需要，取不到时用备用纯色背景 | 从精选 `images.unsplash.com` 直链随机取 4K 图片（宽度 3840px）并缓存；每天自动换一张，可「换一张」，无需 API Key |
-| 上传图片 | 本地图片全屏 cover，原样显示 | 无 | JPG / PNG / WebP，解码压缩后只存在本机 |
 
 图片类背景不提供遮罩、模糊等调节滑杆。
 
@@ -46,23 +45,19 @@
 │  ┌─────┐ ┌─────┐ ┌────────┐  │
 │  │默认 │ │Bing │ │Unsplash│  │
 │  └─────┘ └─────┘ └────────┘  │
-│  ┌──────────┐                 │
-│  │上传图片  │                 │
-│  └──────────┘                 │
 └───────────────────────────────┘
 ```
 
 - 缩略图卡片选中有强调色描边和勾选标记，不只用颜色区分。
 - 选 Bing 时显示标题、版权、状态和失败时的「重试」。
 - 选 Unsplash 时显示状态和「换一张」（避开当前图片重新随机）。
-- 自定义图片：点击或拖入上传；可更换、移除（移除需确认）。
 - `Esc` 或点击遮罩关闭面板，焦点回到设置按钮；面板内焦点循环。
 - 修改即时生效，设置去抖约 150ms 写入存储，没有「保存」按钮；保存失败用 Toast 提示。
 
 ## 5. 数据模型
 
 ```ts
-type BackgroundKind = 'default' | 'bing-daily' | 'unsplash' | 'custom';
+type BackgroundKind = 'default' | 'bing-daily' | 'unsplash';
 type BackgroundSetting = { kind: BackgroundKind };
 
 type Settings = {
@@ -79,9 +74,7 @@ type Settings = {
 - 图片：IndexedDB 数据库 `bingnewpage-wallpapers`（v2）。
   - `bing-wallpapers`：按日期存储，最多保留 3 张，按 `date` 索引。
   - `unsplash-wallpapers`：只保留当前一张，键 `current`。
-  - `custom-wallpapers`：只保留当前一张，键 `current`。
 - 所有图片以 Blob 形式存本地，展示时用 `URL.createObjectURL`，背景切换或组件卸载时释放。
-- 上传图片在浏览器本地解码，最长边缩到 3840px，转 WebP（质量约 0.85）后存入 IndexedDB；原文件限制 20MB。
 
 ## 7. 权限
 
@@ -114,7 +107,7 @@ Manifest V3：
 
 ## 9. 无障碍与性能
 
-- 背景卡片、上传区、按钮和弹窗都可用键盘操作，焦点有可见轮廓。
+- 背景卡片、按钮和弹窗都可用键盘操作，焦点有可见轮廓。
 - 状态变化用 `aria-live` 提示；图片本身 `aria-hidden`。
 - 只动画 opacity / transform；`prefers-reduced-motion` 下缩短所有动画。
 - 默认纯色背景可交互目标 < 100ms，不等待任何网络或图片。
@@ -127,4 +120,4 @@ Manifest V3：
 ## 11. 验证
 
 - `pnpm test`：壁纸响应解析、Unsplash 精选图、存储回退、设置规范化等单元测试。
-- `pnpm e2e`：真实 Edge 中验证新标签页接管、跟随系统主题、设置面板、Bing 与 Unsplash 图片、自定义图片上传压缩、360px 窄屏和无运行时错误。
+- `pnpm e2e`：真实 Edge 中验证新标签页接管、跟随系统主题、设置面板、Bing 与 Unsplash 图片、360px 窄屏和无运行时错误。

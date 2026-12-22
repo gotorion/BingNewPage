@@ -8,7 +8,6 @@ import { chromium } from 'playwright-core';
 const root = path.resolve(import.meta.dirname, '..');
 const dist = path.join(root, 'dist');
 const artifactsDir = path.join(root, 'test-results', 'e2e');
-const fixtureDir = path.join(root, 'tests', 'fixtures');
 const edgePath =
   process.env.EDGE_PATH ?? 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
 
@@ -288,83 +287,6 @@ try {
     assert.equal(await panel.locator('#blur-slider').count(), 0);
     assert.equal(await panel.locator('.image-adjustments').count(), 0);
     await closePanel();
-  });
-
-  console.log('\n自定义图片');
-  await step('上传本地图片设为背景并压缩为 WebP', async () => {
-    const panel = await openPanel();
-    const imageInput = panel.locator('input[type="file"][accept="image/jpeg,image/png,image/webp"]');
-    await imageInput.setInputFiles(path.join(fixtureDir, 'sample-wallpaper.jpg'));
-    await panel.locator('.custom-bg').waitFor({ state: 'visible', timeout: 15000 });
-    await waitForStorage(
-      (data) => data.settings?.appearance?.background?.kind === 'custom',
-      '自定义图片设置写入存储',
-    );
-    await waitForImageLoaded();
-    const record = await page.evaluate(async () => {
-      const db = await new Promise((resolve, reject) => {
-        const request = indexedDB.open('bingnewpage-wallpapers');
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
-      });
-      const value = await new Promise((resolve, reject) => {
-        const request = db
-          .transaction('custom-wallpapers')
-          .objectStore('custom-wallpapers')
-          .get('current');
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
-      });
-      db.close();
-      return value
-        ? {
-            mimeType: value.mimeType,
-            width: value.width,
-            height: value.height,
-            size: value.blob.size,
-          }
-        : null;
-    });
-    assert.ok(record, 'IndexedDB 应保存当前自定义图片');
-    assert.equal(record.mimeType, 'image/webp');
-    assert.equal(record.width, 1600);
-    assert.equal(record.height, 1000);
-    assert.ok(record.size < 20 * 1024 * 1024);
-    await closePanel();
-  });
-
-  await step('非法图片给出错误提示且旧背景不受影响', async () => {
-    const panel = await openPanel();
-    const imageInput = panel.locator('input[type="file"][accept="image/jpeg,image/png,image/webp"]');
-    await imageInput.setInputFiles(path.join(fixtureDir, 'not-an-image.png'));
-    const error = panel.locator('.inline-error');
-    await error.waitFor({ state: 'visible', timeout: 10000 });
-    assert.match(await error.innerText(), /无法读取/);
-    assert.equal((await getStorage()).settings.appearance.background.kind, 'custom');
-    assert.equal(await page.locator('.background-layer__image').count(), 1);
-    await closePanel();
-    await page.screenshot({ path: path.join(artifactsDir, '06-home-custom-image.png') });
-  });
-
-  await step('移除自定义图片需要确认，确认后回到默认背景', async () => {
-    const panel = await openPanel();
-    await panel.getByRole('button', { name: '我的图片', exact: true }).click();
-    await waitForStorage(
-      (data) => data.settings?.appearance?.background?.kind === 'custom',
-      '重新选中自定义图片',
-    );
-    await panel.getByRole('button', { name: '移除图片', exact: true }).click();
-    const confirm = page.getByRole('dialog', { name: '移除自定义图片？' });
-    await confirm.waitFor({ state: 'visible' });
-    await confirm.getByRole('button', { name: '移除', exact: true }).click();
-    await confirm.waitFor({ state: 'detached' });
-    await waitForStorage(
-      (data) => data.settings?.appearance?.background?.kind === 'default',
-      '移除图片后回到默认背景',
-    );
-    // 触发按钮已从 DOM 移除，焦点不在面板内，改用关闭按钮退出。
-    await panel.getByRole('button', { name: '关闭自定义面板' }).click();
-    assert.equal(await page.locator('.background-layer').count(), 0);
   });
 
   console.log('\n窄屏与错误检查');

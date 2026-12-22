@@ -1,6 +1,6 @@
 export type ResolvedTheme = 'light' | 'dark';
 
-export type BackgroundKind = 'default' | 'bing-daily' | 'unsplash' | 'custom';
+export type BackgroundKind = 'default' | 'bing-daily' | 'unsplash';
 
 export type BackgroundSetting = { kind: BackgroundKind };
 
@@ -36,13 +36,4 @@ export interface UnsplashWallpaperRecord extends UnsplashWallpaperMeta {
   id: 'current';
   blob: Blob;
   fetchedAt: number;
-}
-
-export interface CustomWallpaperRecord {
-  id: 'current';
-  blob: Blob;
-  mimeType: string;
-  width: number;
-  height: number;
-  updatedAt: number;
 }

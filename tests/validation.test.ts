@@ -36,9 +36,14 @@ describe('normalizeSettings', () => {
   });
 
   it('keeps all valid image background kinds', () => {
-    for (const kind of ['bing-daily', 'unsplash', 'custom']) {
+    for (const kind of ['bing-daily', 'unsplash']) {
       const result = normalizeSettings({ appearance: { background: { kind } } });
       expect(result.appearance.background).toEqual({ kind });
     }
+  });
+
+  it('drops the removed custom background from stored settings', () => {
+    const result = normalizeSettings({ appearance: { background: { kind: 'custom' } } });
+    expect(result.appearance.background).toEqual({ kind: 'default' });
   });
 });
