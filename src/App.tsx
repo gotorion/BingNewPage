@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BackgroundLayer } from './components/BackgroundLayer';
-import { CustomizeButton } from './components/CustomizeButton';
-import { CustomizePanel } from './components/CustomizePanel';
 import { Toast, type ToastState } from './components/Toast';
+import { WallpaperMenu } from './components/WallpaperMenu';
 import { useSystemTheme } from './hooks/useSystemTheme';
 import { useWallpaperAssets } from './hooks/useWallpaperAssets';
 import { loadSettings, saveSettings, subscribeStorage } from './services/storage';
@@ -15,7 +14,6 @@ const SETTINGS_SAVE_DEBOUNCE_MS = 150;
 export default function App() {
   const systemTheme = useSystemTheme();
   const [settings, setSettings] = useState<Settings>(() => createDefaultSettings());
-  const [panelOpen, setPanelOpen] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
 
   const settingsRef = useRef(settings);
@@ -149,6 +147,16 @@ export default function App() {
     [scheduleSettingsSave],
   );
 
+  const handleWallpaperChange = useCallback(
+    (kind: Settings['appearance']['background']['kind']) => {
+      updateSettings((previous) => ({
+        ...previous,
+        appearance: { ...previous.appearance, background: { kind } },
+      }));
+    },
+    [updateSettings],
+  );
+
   useEffect(() => {
     const handleVisibility = () => {
       if (document.visibilityState === 'hidden') {
@@ -241,18 +249,7 @@ export default function App() {
 
       {attribution}
 
-      <CustomizeButton onClick={() => setPanelOpen(true)} expanded={panelOpen} />
-
-      {panelOpen && (
-        <CustomizePanel
-          settings={settings}
-          wallpaper={wallpaper}
-          onClose={() => setPanelOpen(false)}
-          onChangeSettings={updateSettings}
-          onRetryBing={wallpaper.retryBing}
-          onShuffleUnsplash={wallpaper.shuffleUnsplash}
-        />
-      )}
+      <WallpaperMenu value={background.kind} onChange={handleWallpaperChange} />
 
       <Toast toast={toast} />
     </div>

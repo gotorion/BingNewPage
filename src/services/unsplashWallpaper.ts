@@ -24,7 +24,7 @@ export function isUnsplashCacheFresh(fetchedAt: number, now: Date = new Date()):
   return localDateKey(new Date(fetchedAt)) === localDateKey(now);
 }
 
-/** 随机选一张精选图；传入 excludeId 可在「换一张」时避开当前图片。 */
+/** 随机选一张精选图；传入 excludeId 可避开当前图片。 */
 export function pickUnsplashPhoto(excludeId?: string | null): UnsplashWallpaperMeta {
   const pool = excludeId
     ? UNSPLASH_PHOTO_IDS.filter((id) => id !== excludeId)

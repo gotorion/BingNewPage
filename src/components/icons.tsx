@@ -47,3 +47,13 @@ export function CheckIcon(props: IconProps) {
     </Svg>
   );
 }
+
+export function ImageIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <rect x="3" y="4.5" width="18" height="15" rx="2.5" />
+      <circle cx="8.2" cy="9.2" r="1.5" />
+      <path d="m4 17 4.8-4.6 3.7 3.3 2.7-2.5 4.8 4.3" />
+    </Svg>
+  );
+}

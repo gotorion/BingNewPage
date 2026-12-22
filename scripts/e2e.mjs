@@ -90,18 +90,24 @@ async function waitForStorage(check, description, timeout = 5000) {
   throw new Error(`等待本地存储超时：${description}；最后的值：${JSON.stringify(last)}`);
 }
 
-const panelLocator = () => page.getByRole('dialog', { name: '自定义新标签页' });
+const menuButton = () => page.locator('.wallpaper-menu__button');
+const menuPopup = () => page.getByRole('menu', { name: '壁纸来源' });
 
-async function openPanel() {
-  await page.locator('.customize-button').click();
-  const panel = panelLocator();
-  await panel.waitFor({ state: 'visible' });
-  return panel;
+async function openMenu() {
+  await menuButton().click();
+  await menuPopup().waitFor({ state: 'visible' });
+  return menuPopup();
 }
 
-async function closePanel() {
+async function closeMenu() {
   await page.keyboard.press('Escape');
-  await panelLocator().waitFor({ state: 'detached' });
+  await menuPopup().waitFor({ state: 'detached' });
+}
+
+async function selectSource(label) {
+  const menu = await openMenu();
+  await menu.getByRole('menuitemradio', { name: label }).click();
+  await menuPopup().waitFor({ state: 'detached' });
 }
 
 async function waitForImageLoaded() {
@@ -135,7 +141,7 @@ try {
   });
 
   console.log('\n初始页面');
-  await step('默认主页只显示背景和设置按钮', async () => {
+  await step('默认主页只显示背景和图标菜单按钮', async () => {
     await page.goto(newtabUrl);
     await page.locator('.page').waitFor({ state: 'visible' });
     assert.equal(await page.title(), '新标签页');
@@ -144,14 +150,16 @@ try {
       '.bing-logo',
       '.search',
       '.shortcuts',
-      '.shortcut-item',
       '.attribution',
       '.background-layer__image',
+      '.wallpaper-menu__popup',
     ]) {
       assert.equal(await page.locator(selector).count(), 0, `${selector} 不应出现在主页`);
     }
-    assert.equal(await page.locator('.customize-button').count(), 1);
-    assert.equal(await page.locator('.customize-button').textContent(), '自定义新标签页');
+    assert.equal(await menuButton().count(), 1);
+    assert.equal(await menuButton().getAttribute('aria-label'), '选择壁纸');
+    assert.equal(await menuButton().getAttribute('aria-expanded'), 'false');
+    assert.equal(await menuButton().textContent(), '');
     assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'light');
     await page.waitForTimeout(400);
     assert.deepEqual(httpRequests, [], '默认纯色主页不应发出外部请求');
@@ -168,7 +176,7 @@ try {
     await newTab.waitForLoadState('domcontentloaded');
     assert.equal(newTab.url(), newtabUrl);
     await newTab.locator('.page').waitFor({ state: 'visible' });
-    assert.equal(await newTab.locator('.customize-button').count(), 1);
+    assert.equal(await newTab.locator('.wallpaper-menu__button').count(), 1);
     assert.equal(await newTab.locator('.search').count(), 0);
     await newTab.close();
     await page.bringToFront();
@@ -176,39 +184,39 @@ try {
 
   await page.screenshot({ path: path.join(artifactsDir, '01-home-default.png') });
 
-  console.log('\n主题与设置面板');
-  await step('主题跟随系统，面板只有背景选项', async () => {
+  console.log('\n主题与壁纸菜单');
+  await step('主题跟随系统，菜单列出三个壁纸来源', async () => {
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
     await page.emulateMedia({ colorScheme: 'light' });
     await page.waitForFunction(() => document.documentElement.dataset.theme === 'light');
 
-    const panel = await openPanel();
-    assert.equal(await panel.getByRole('tab').count(), 0);
-    assert.equal(await panel.locator('.customize-tabs').count(), 0);
-    assert.equal(await panel.getByRole('button', { name: 'Bing 每日一图', exact: true }).count(), 1);
-    assert.equal(await panel.getByRole('button', { name: 'Unsplash', exact: true }).count(), 1);
-    await page.screenshot({ path: path.join(artifactsDir, '09-panel-background.png') });
-    await closePanel();
+    const menu = await openMenu();
+    const items = menu.getByRole('menuitemradio');
+    assert.equal(await items.count(), 3);
+    assert.equal(await items.nth(0).getAttribute('aria-checked'), 'true');
+    assert.equal(await items.nth(1).innerText(), 'Bing 每日一图');
+    assert.equal(await items.nth(2).innerText(), 'Unsplash 精选图');
+    await page.waitForTimeout(250);
+    await page.screenshot({ path: path.join(artifactsDir, '09-wallpaper-menu.png') });
+    await closeMenu();
   });
 
-  await step('面板可用 Escape 关闭并把焦点还给设置按钮', async () => {
-    const panel = await openPanel();
-    assert.ok(panel);
+  await step('Escape 关闭菜单并把焦点还给按钮', async () => {
+    await openMenu();
     assert.equal(
-      await page.evaluate(() => document.activeElement?.getAttribute('aria-label')),
-      '关闭自定义面板',
+      await page.evaluate(() => document.activeElement?.getAttribute('role')),
+      'menuitemradio',
     );
-    await closePanel();
-    await page.waitForFunction(
-      () => document.activeElement?.classList.contains('customize-button'),
+    await closeMenu();
+    await page.waitForFunction(() =>
+      document.activeElement?.classList.contains('wallpaper-menu__button'),
     );
   });
 
   console.log('\n背景');
-  await step('选择 Bing 每日一图，显示图片和署名', async () => {
-    const panel = await openPanel();
-    await panel.getByRole('button', { name: 'Bing 每日一图', exact: true }).click();
+  await step('选择 Bing 每日一图，显示 4K 图片和署名', async () => {
+    await selectSource('Bing 每日一图');
     await page.waitForTimeout(600);
     await page
       .locator('.background-layer__image')
@@ -231,14 +239,11 @@ try {
     } else {
       console.log('    （当前环境无法访问 Bing 图片接口，已验证降级到备用背景）');
       assert.equal(await page.locator('.attribution').count(), 0);
-      assert.ok((await panel.innerText()).includes('备用背景'));
     }
-    await closePanel();
   });
 
-  await step('选择 Unsplash 精选图，可换一张且署名正确', async () => {
-    const panel = await openPanel();
-    await panel.getByRole('button', { name: 'Unsplash', exact: true }).click();
+  await step('选择 Unsplash 精选图，显示 4K 图片和署名', async () => {
+    await selectSource('Unsplash 精选图');
     await page.waitForTimeout(600);
     await page
       .locator('.background-layer__image')
@@ -257,21 +262,10 @@ try {
         (data) => data.settings?.appearance?.background?.kind === 'unsplash',
         'Unsplash 设置写入存储',
       );
-      const firstSrc = await page.locator('.background-layer__image').getAttribute('src');
-      await panel.getByRole('button', { name: '换一张' }).click();
-      await page.waitForFunction(
-        (previous) =>
-          document.querySelector('.background-layer__image')?.getAttribute('src') !== previous,
-        firstSrc,
-        { timeout: 30000 },
-      );
-      await waitForImageLoaded();
       await page.screenshot({ path: path.join(artifactsDir, '06-home-unsplash.png') });
     } else {
       console.log('    （当前环境无法访问 Unsplash 图片，已验证降级到备用背景）');
-      assert.ok((await panel.innerText()).includes('备用背景'));
     }
-    await closePanel();
   });
 
   await step('图片原样显示：无遮罩、无模糊、无调节入口', async () => {
@@ -282,33 +276,31 @@ try {
         .evaluate((el) => el.style.filter);
       assert.equal(filter, '');
     }
-    const panel = await openPanel();
-    assert.equal(await panel.locator('#overlay-slider').count(), 0);
-    assert.equal(await panel.locator('#blur-slider').count(), 0);
-    assert.equal(await panel.locator('.image-adjustments').count(), 0);
-    await closePanel();
+    assert.equal(await page.locator('#overlay-slider').count(), 0);
+    assert.equal(await page.locator('#blur-slider').count(), 0);
+    assert.equal(await page.locator('.image-adjustments').count(), 0);
   });
 
   console.log('\n窄屏与错误检查');
-  await step('360px 窄屏无横向溢出，设置按钮与面板适配', async () => {
+  await step('360px 窄屏无横向溢出，菜单按钮与弹层适配', async () => {
     await page.setViewportSize({ width: 360, height: 740 });
     await page.waitForTimeout(150);
     const metrics = await page.evaluate(() => {
-      const r = document.querySelector('.customize-button').getBoundingClientRect();
+      const r = document.querySelector('.wallpaper-menu__button').getBoundingClientRect();
       return {
         scrollWidth: document.documentElement.scrollWidth,
         innerWidth: window.innerWidth,
-        customize: { left: r.left, right: r.right, bottom: r.bottom },
+        button: { left: r.left, right: r.right, bottom: r.bottom },
       };
     });
     assert.ok(metrics.scrollWidth <= metrics.innerWidth, JSON.stringify(metrics));
-    assert.ok(metrics.customize.left >= 0 && metrics.customize.right <= metrics.innerWidth);
-    assert.ok(metrics.customize.bottom <= 740);
-    const panel = await openPanel();
-    const box = await panel.boundingBox();
-    assert.ok(box && Math.abs(box.width - 360) < 1, JSON.stringify(box));
-    await page.screenshot({ path: path.join(artifactsDir, '07-narrow-panel.png') });
-    await closePanel();
+    assert.ok(metrics.button.left >= 0 && metrics.button.right <= metrics.innerWidth);
+    assert.ok(metrics.button.bottom <= 740);
+    const menu = await openMenu();
+    const box = await menu.boundingBox();
+    assert.ok(box && box.x >= 0 && box.x + box.width <= 360, JSON.stringify(box));
+    await page.screenshot({ path: path.join(artifactsDir, '07-narrow-menu.png') });
+    await closeMenu();
     await page.screenshot({ path: path.join(artifactsDir, '08-narrow-home.png') });
     await page.setViewportSize({ width: 1440, height: 900 });
   });

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   fetchBingDaily,
   localDateKey,
@@ -43,8 +43,6 @@ export interface UnsplashWallpaperUi {
 export interface WallpaperAssets {
   bing: BingWallpaperUi;
   unsplash: UnsplashWallpaperUi;
-  retryBing: () => void;
-  shuffleUnsplash: () => void;
 }
 
 const IDLE_BING: BingWallpaperUi = {
@@ -89,8 +87,6 @@ function metaFromUnsplashRecord(record: UnsplashWallpaperMeta): UnsplashWallpape
 export function useWallpaperAssets(kind: BackgroundKind): WallpaperAssets {
   const [bing, setBing] = useState<BingWallpaperUi>(IDLE_BING);
   const [unsplash, setUnsplash] = useState<UnsplashWallpaperUi>(IDLE_UNSPLASH);
-  const [bingRevision, setBingRevision] = useState(0);
-  const [unsplashRevision, setUnsplashRevision] = useState(0);
   const unsplashPhotoIdRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -174,9 +170,9 @@ export function useWallpaperAssets(kind: BackgroundKind): WallpaperAssets {
       controller.abort();
       createdUrls.forEach((url) => URL.revokeObjectURL(url));
     };
-  }, [kind, bingRevision]);
+  }, [kind]);
 
-  // Unsplash：同一天复用缓存，跨天自动换一张；点「换一张」可立即重新随机。
+  // Unsplash：同一天复用缓存，跨天自动换一张。
   useEffect(() => {
     if (kind !== 'unsplash') {
       setUnsplash(IDLE_UNSPLASH);
@@ -187,7 +183,6 @@ export function useWallpaperAssets(kind: BackgroundKind): WallpaperAssets {
     let cancelled = false;
     const createdUrls: string[] = [];
     const controller = new AbortController();
-    const isShuffle = unsplashRevision > 0;
     setUnsplash({ status: 'loading', url: null, meta: null, error: null });
 
     const show = (meta: UnsplashWallpaperMeta, blob: Blob) => {
@@ -229,22 +224,20 @@ export function useWallpaperAssets(kind: BackgroundKind): WallpaperAssets {
     };
 
     const load = async () => {
-      if (!isShuffle) {
-        let cached: UnsplashWallpaperRecord | null = null;
-        try {
-          cached = await getUnsplashWallpaper();
-        } catch (error) {
-          console.warn('读取 Unsplash 壁纸缓存失败', error);
-        }
-        if (cancelled) {
+      let cached: UnsplashWallpaperRecord | null = null;
+      try {
+        cached = await getUnsplashWallpaper();
+      } catch (error) {
+        console.warn('读取 Unsplash 壁纸缓存失败', error);
+      }
+      if (cancelled) {
+        return;
+      }
+      if (cached) {
+        // 先显示上一张，避免换图时出现空白；隔天时后台再取一张新的。
+        show(cached, cached.blob);
+        if (isUnsplashCacheFresh(cached.fetchedAt)) {
           return;
-        }
-        if (cached) {
-          // 先显示上一张，避免换图时出现空白；隔天时后台再取一张新的。
-          show(cached, cached.blob);
-          if (isUnsplashCacheFresh(cached.fetchedAt)) {
-            return;
-          }
         }
       }
       await fetchFresh();
@@ -256,15 +249,7 @@ export function useWallpaperAssets(kind: BackgroundKind): WallpaperAssets {
       controller.abort();
       createdUrls.forEach((url) => URL.revokeObjectURL(url));
     };
-  }, [kind, unsplashRevision]);
+  }, [kind]);
 
-  const retryBing = useCallback(() => setBingRevision((value) => value + 1), []);
-  const shuffleUnsplash = useCallback(() => setUnsplashRevision((value) => value + 1), []);
-
-  return {
-    bing,
-    unsplash,
-    retryBing,
-    shuffleUnsplash,
-  };
+  return { bing, unsplash };
 }
