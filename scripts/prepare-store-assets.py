@@ -29,10 +29,10 @@ STORE_SCREENSHOT_SIZE = (1280, 800)
 
 # 源截图（1440×900）到商店截图的映射；顺序就是提交时的推荐顺序。
 SCREENSHOTS = [
-    ("home-shortcuts.png", "01-home-with-shortcuts.png"),
-    ("panel-background.png", "02-customize-panel.png"),
+    ("home-default.png", "01-home-default.png"),
+    ("wallpaper-menu.png", "02-wallpaper-menu.png"),
     ("home-bing-daily.png", "03-bing-daily-wallpaper.png"),
-    ("home-custom.png", "04-custom-background.png"),
+    ("home-unsplash.png", "04-unsplash-wallpaper.png"),
     ("home-dark.png", "05-dark-theme.png"),
 ]
 

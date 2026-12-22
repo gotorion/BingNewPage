@@ -188,6 +188,7 @@ try {
   await step('主题跟随系统，菜单列出三个壁纸来源', async () => {
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
+    await page.screenshot({ path: path.join(artifactsDir, '10-home-dark.png') });
     await page.emulateMedia({ colorScheme: 'light' });
     await page.waitForFunction(() => document.documentElement.dataset.theme === 'light');
 
