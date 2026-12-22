@@ -20,9 +20,24 @@ describe('parseBingResponse', () => {
       title: '测试图片',
       copyright: '测试版权',
       copyrightLink: 'https://www.bing.com/search?q=test',
-      imageUrl: 'https://www.bing.com/th?id=OHR.Test_ZH-CN123_1920x1080.jpg&pid=hp',
+      imageUrl: 'https://www.bing.com/th?id=OHR.Test_ZH-CN123_UHD.jpg',
       date: '2026-12-16',
     });
+  });
+
+  it('builds the 4K URL from urlbase when available', () => {
+    const meta = parseBingResponse(
+      {
+        images: [
+          {
+            url: '/th?id=OHR.Test_ZH-CN123_1920x1080.jpg',
+            urlbase: '/th?id=OHR.Test_ZH-CN123',
+          },
+        ],
+      },
+      '2026-12-16',
+    );
+    expect(meta?.imageUrl).toBe('https://www.bing.com/th?id=OHR.Test_ZH-CN123_UHD.jpg');
   });
 
   it('falls back to safe defaults for optional metadata', () => {

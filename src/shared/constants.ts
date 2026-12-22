@@ -8,7 +8,8 @@ export const BING_WALLPAPER_API =
   'https://www.bing.com/HPImageArchive.aspx?format=js&idx=0&n=1&mkt=zh-CN';
 
 export const UNSPLASH_HOME_URL = 'https://unsplash.com';
-export const UNSPLASH_IMAGE_WIDTH = 1920;
+/** 4K 宽度（3840px），配合 Unsplash CDN 缩放参数使用。 */
+export const UNSPLASH_IMAGE_WIDTH = 3840;
 export const UNSPLASH_IMAGE_QUALITY = 80;
 
 /** 精选的 Unsplash 图片 ID，随机取用，无需 API Key。 */

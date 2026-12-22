@@ -217,6 +217,10 @@ try {
       .catch(() => null);
     if ((await page.locator('.background-layer__image').count()) > 0) {
       await waitForImageLoaded();
+      const size = await page
+        .locator('.background-layer__image')
+        .evaluate((img) => ({ width: img.naturalWidth, height: img.naturalHeight }));
+      assert.ok(size.width >= 3840, `Bing 图片应为 4K，实际 ${size.width}x${size.height}`);
       assert.match(await page.locator('.background-layer__image').getAttribute('src'), /^blob:/);
       await page.locator('.attribution').waitFor({ state: 'visible', timeout: 5000 });
       assert.match(await page.locator('.attribution').innerText(), /Bing/);
@@ -243,6 +247,10 @@ try {
       .catch(() => null);
     if ((await page.locator('.background-layer__image').count()) > 0) {
       await waitForImageLoaded();
+      const size = await page
+        .locator('.background-layer__image')
+        .evaluate((img) => ({ width: img.naturalWidth, height: img.naturalHeight }));
+      assert.ok(size.width >= 3840, `Unsplash 图片应为 4K，实际 ${size.width}x${size.height}`);
       assert.match(await page.locator('.background-layer__image').getAttribute('src'), /^blob:/);
       await page.locator('.attribution').waitFor({ state: 'visible', timeout: 5000 });
       assert.match(await page.locator('.attribution').innerText(), /Unsplash/);

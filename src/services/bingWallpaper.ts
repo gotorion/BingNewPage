@@ -16,6 +16,34 @@ export function localDateKey(date: Date = new Date()): string {
   return `${year}-${month}-${day}`;
 }
 
+/** Bing 的「urlbase + _UHD.jpg」是 3840×2160；接口没给 urlbase 时从 url 推导。 */
+function bingUhdUrl(first: Record<string, unknown>, imageUrl: URL): string {
+  const urlbase = typeof first.urlbase === 'string' ? first.urlbase.trim() : '';
+  if (urlbase) {
+    try {
+      const uhd = new URL(`${urlbase}_UHD.jpg`, 'https://www.bing.com');
+      if (uhd.protocol === 'https:' || uhd.protocol === 'http:') {
+        return uhd.href;
+      }
+    } catch {
+      // 继续从 url 推导。
+    }
+  }
+  const uhd = new URL(imageUrl.href);
+  const id = uhd.searchParams.get('id');
+  if (id && /_\d+x\d+\.[a-z]+$/i.test(id)) {
+    uhd.searchParams.set('id', id.replace(/_\d+x\d+(\.[a-z]+)$/i, '_UHD$1'));
+    uhd.searchParams.delete('rf');
+    uhd.searchParams.delete('pid');
+  }
+  return uhd.href;
+}
+
+/** UHD 不可用时退回接口给的 1920×1080。 */
+function bingFallbackUrl(imageUrl: string): string {
+  return imageUrl.includes('_UHD.jpg') ? imageUrl.replace('_UHD.jpg', '_1920x1080.jpg') : imageUrl;
+}
+
 /**
  * 解析 Bing 每日图片接口的响应。返回 null 表示数据不符合预期。
  */
@@ -56,7 +84,7 @@ export function parseBingResponse(data: unknown, date: string): BingWallpaperMet
     }
   }
 
-  return { title, copyright, copyrightLink, imageUrl: imageUrl.href, date };
+  return { title, copyright, copyrightLink, imageUrl: bingUhdUrl(first, imageUrl), date };
 }
 
 /**
@@ -87,17 +115,39 @@ export async function fetchBingDaily(externalSignal?: AbortSignal): Promise<Bing
       throw new Error('Bing 壁纸接口返回的数据不完整');
     }
 
-    const imageResponse = await fetch(meta.imageUrl, {
-      signal: controller.signal,
-      cache: 'no-store',
-      credentials: 'omit',
-    });
-    if (!imageResponse.ok) {
-      throw new Error(`Bing 壁纸图片返回 ${imageResponse.status}`);
+    const candidates = [meta.imageUrl];
+    const fallback = bingFallbackUrl(meta.imageUrl);
+    if (fallback !== meta.imageUrl) {
+      candidates.push(fallback);
     }
-    const blob = await imageResponse.blob();
-    if (blob.size === 0 || (blob.type && !blob.type.startsWith('image/'))) {
-      throw new Error('Bing 返回的内容不是有效图片');
+
+    let blob: Blob | null = null;
+    let lastError: Error | null = null;
+    for (const url of candidates) {
+      try {
+        const imageResponse = await fetch(url, {
+          signal: controller.signal,
+          cache: 'no-store',
+          credentials: 'omit',
+        });
+        if (!imageResponse.ok) {
+          throw new Error(`Bing 壁纸图片返回 ${imageResponse.status}`);
+        }
+        const candidate = await imageResponse.blob();
+        if (candidate.size === 0 || (candidate.type && !candidate.type.startsWith('image/'))) {
+          throw new Error('Bing 返回的内容不是有效图片');
+        }
+        blob = candidate;
+        break;
+      } catch (error) {
+        if (controller.signal.aborted) {
+          break;
+        }
+        lastError = error instanceof Error ? error : new Error(String(error));
+      }
+    }
+    if (!blob) {
+      throw lastError ?? new Error('Bing 壁纸图片下载失败');
     }
     return { meta, blob };
   } catch (error) {
