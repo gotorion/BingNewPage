@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   fetchUnsplashImage,
+  isUnsplashCacheFresh,
   pickUnsplashPhoto,
   unsplashImageUrl,
 } from '../src/services/unsplashWallpaper';
@@ -36,6 +37,15 @@ describe('pickUnsplashPhoto', () => {
     for (let i = 0; i < 20; i += 1) {
       expect(pickUnsplashPhoto(current.photoId).photoId).not.toBe(current.photoId);
     }
+  });
+});
+
+describe('isUnsplashCacheFresh', () => {
+  it('is fresh within the same day and stale the next day', () => {
+    const now = new Date(2026, 11, 22, 10, 30);
+    expect(isUnsplashCacheFresh(now.getTime(), now)).toBe(true);
+    expect(isUnsplashCacheFresh(new Date(2026, 11, 22, 0, 1).getTime(), now)).toBe(true);
+    expect(isUnsplashCacheFresh(new Date(2026, 11, 21, 23, 59).getTime(), now)).toBe(false);
   });
 });
 

@@ -5,6 +5,7 @@ import {
 } from '../services/bingWallpaper';
 import {
   fetchUnsplashImage,
+  isUnsplashCacheFresh,
   pickUnsplashPhoto,
 } from '../services/unsplashWallpaper';
 import {
@@ -185,7 +186,7 @@ export function useWallpaperAssets(kind: BackgroundKind): WallpaperAssets {
     };
   }, [kind, bingRevision]);
 
-  // Unsplash：优先显示上次缓存，首次选择或点「换一张」时下载新的精选图。
+  // Unsplash：同一天复用缓存，跨天自动换一张；点「换一张」可立即重新随机。
   useEffect(() => {
     if (kind !== 'unsplash') {
       setUnsplash(IDLE_UNSPLASH);
@@ -249,8 +250,11 @@ export function useWallpaperAssets(kind: BackgroundKind): WallpaperAssets {
           return;
         }
         if (cached) {
+          // 先显示上一张，避免换图时出现空白；隔天时后台再取一张新的。
           show(cached, cached.blob);
-          return;
+          if (isUnsplashCacheFresh(cached.fetchedAt)) {
+            return;
+          }
         }
       }
       await fetchFresh();
