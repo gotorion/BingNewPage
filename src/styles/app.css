@@ -73,34 +73,20 @@ p {
   min-height: 100dvh;
   overflow: hidden;
   isolation: isolate;
-  background-color: var(--page-bg);
+  background-color: #172436;
   color: var(--ink);
   transition:
     background-color 200ms ease,
     color 200ms ease;
 }
 
-.page[data-media='true'] {
-  background-color: #172436;
-}
-
-.page[data-media='true'][data-ink='light'] {
+.page[data-ink='light'] {
   --ink: #ffffff;
   --menu-bg: rgba(19, 24, 34, 0.6);
   --menu-text: #ffffff;
   --menu-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
   --menu-shadow-hover: 0 3px 12px rgba(0, 0, 0, 0.35);
   --focus-ring: #ffffff;
-  --attribution-color: rgba(255, 255, 255, 0.92);
-}
-
-.page[data-media='true'][data-ink='dark'] {
-  --ink: #202124;
-  --menu-bg: rgba(255, 255, 255, 0.9);
-  --menu-text: #202124;
-  --menu-shadow: 0 1px 4px rgba(0, 0, 0, 0.14);
-  --menu-shadow-hover: 0 3px 12px rgba(0, 0, 0, 0.2);
-  --focus-ring: #0b57d0;
   --attribution-color: rgba(255, 255, 255, 0.92);
 }
 

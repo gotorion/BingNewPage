@@ -32,7 +32,7 @@ describe('normalizeSettings', () => {
         background: { kind: 'gradient', gradientId: 'dusk' },
       },
     });
-    expect(result.appearance.background).toEqual({ kind: 'default' });
+    expect(result.appearance.background).toEqual({ kind: 'bing-daily' });
   });
 
   it('keeps all valid image background kinds', () => {
@@ -42,8 +42,10 @@ describe('normalizeSettings', () => {
     }
   });
 
-  it('drops the removed custom background from stored settings', () => {
-    const result = normalizeSettings({ appearance: { background: { kind: 'custom' } } });
-    expect(result.appearance.background).toEqual({ kind: 'default' });
+  it('drops the removed custom and default backgrounds from stored settings', () => {
+    for (const kind of ['custom', 'default']) {
+      const result = normalizeSettings({ appearance: { background: { kind } } });
+      expect(result.appearance.background).toEqual({ kind: 'bing-daily' });
+    }
   });
 });

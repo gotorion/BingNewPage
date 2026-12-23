@@ -133,15 +133,9 @@ try {
 
   page = await context.newPage();
   attachErrorListeners(page);
-  const httpRequests = [];
-  page.on('request', (request) => {
-    if (/^https?:/i.test(request.url())) {
-      httpRequests.push(request.url());
-    }
-  });
 
   console.log('\n初始页面');
-  await step('默认主页只显示背景和图标菜单按钮', async () => {
+  await step('默认主页显示 Bing 每日一图和图标菜单按钮', async () => {
     await page.goto(newtabUrl);
     await page.locator('.page').waitFor({ state: 'visible' });
     assert.equal(await page.title(), '新标签页');
@@ -150,8 +144,6 @@ try {
       '.bing-logo',
       '.search',
       '.shortcuts',
-      '.attribution',
-      '.background-layer__image',
       '.wallpaper-menu__popup',
     ]) {
       assert.equal(await page.locator(selector).count(), 0, `${selector} 不应出现在主页`);
@@ -161,8 +153,6 @@ try {
     assert.equal(await menuButton().getAttribute('aria-expanded'), 'false');
     assert.equal(await menuButton().textContent(), '');
     assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'light');
-    await page.waitForTimeout(400);
-    assert.deepEqual(httpRequests, [], '默认纯色主页不应发出外部请求');
   });
 
   await step('新建标签页由扩展的 newtab.html 接管', async () => {
@@ -185,7 +175,7 @@ try {
   await page.screenshot({ path: path.join(artifactsDir, '01-home-default.png') });
 
   console.log('\n主题与壁纸菜单');
-  await step('主题跟随系统，菜单列出三个壁纸来源', async () => {
+  await step('主题跟随系统，菜单列出两个壁纸来源', async () => {
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
     await page.screenshot({ path: path.join(artifactsDir, '10-home-dark.png') });
@@ -194,10 +184,9 @@ try {
 
     const menu = await openMenu();
     const items = menu.getByRole('menuitemradio');
-    assert.equal(await items.count(), 3);
-    assert.equal(await items.nth(0).getAttribute('aria-checked'), 'true');
-    assert.equal(await items.nth(1).innerText(), 'Bing 每日一图');
-    assert.equal(await items.nth(2).innerText(), 'Unsplash 精选图');
+    assert.equal(await items.count(), 2);
+    assert.equal(await items.nth(0).innerText(), 'Bing 每日一图');
+    assert.equal(await items.nth(1).innerText(), 'Unsplash 精选图');
     await page.waitForTimeout(250);
     await page.screenshot({ path: path.join(artifactsDir, '09-wallpaper-menu.png') });
     await closeMenu();

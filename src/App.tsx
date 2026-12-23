@@ -183,20 +183,10 @@ export default function App() {
   const background = settings.appearance.background;
   const wallpaper = useWallpaperAssets(background.kind);
 
-  const media = background.kind !== 'default';
-  const ink: 'light' | 'dark' =
-    background.kind === 'default'
-      ? systemTheme === 'dark'
-        ? 'light'
-        : 'dark'
-      : 'light';
-
   const imageUrl =
     background.kind === 'bing-daily'
       ? wallpaper.bing.url
-      : background.kind === 'unsplash'
-        ? wallpaper.unsplash.url
-        : null;
+      : wallpaper.unsplash.url;
 
   /* --------------------------------- 渲染 --------------------------------- */
 
@@ -239,13 +229,8 @@ export default function App() {
   ]);
 
   return (
-    <div
-      className="page"
-      data-media={media ? 'true' : 'false'}
-      data-ink={ink}
-      data-bg={background.kind}
-    >
-      <BackgroundLayer background={background} imageUrl={imageUrl} />
+    <div className="page" data-ink="light" data-bg={background.kind}>
+      <BackgroundLayer imageUrl={imageUrl} />
 
       {attribution}
 

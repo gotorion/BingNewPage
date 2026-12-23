@@ -1,23 +1,17 @@
 import { useEffect, useState } from 'react';
 import { FALLBACK_BACKGROUND_COLOR } from '../shared/constants';
-import type { BackgroundSetting } from '../shared/types';
 
 interface BackgroundLayerProps {
-  background: BackgroundSetting;
   imageUrl: string | null;
 }
 
-/** 纯展示的背景层：默认纯色，或原样显示图片（含兜底纯色）。 */
-export function BackgroundLayer({ background, imageUrl }: BackgroundLayerProps) {
+/** 纯展示的背景层：原样显示图片，图片未就绪或加载失败时兜底纯色。 */
+export function BackgroundLayer({ imageUrl }: BackgroundLayerProps) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
 
   useEffect(() => {
     setFailedUrl(null);
   }, [imageUrl]);
-
-  if (background.kind === 'default') {
-    return null;
-  }
 
   const usableUrl = imageUrl && imageUrl !== failedUrl ? imageUrl : null;
 

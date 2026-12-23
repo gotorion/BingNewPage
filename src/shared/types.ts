@@ -1,6 +1,6 @@
 export type ResolvedTheme = 'light' | 'dark';
 
-export type BackgroundKind = 'default' | 'bing-daily' | 'unsplash';
+export type BackgroundKind = 'bing-daily' | 'unsplash';
 
 export type BackgroundSetting = { kind: BackgroundKind };
 

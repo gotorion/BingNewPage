@@ -4,7 +4,7 @@ export function createDefaultSettings(): Settings {
   return {
     schemaVersion: 1,
     appearance: {
-      background: { kind: 'default' },
+      background: { kind: 'bing-daily' },
     },
   };
 }

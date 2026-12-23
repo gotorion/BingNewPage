@@ -16,7 +16,7 @@ export function normalizeSettings(raw: unknown): Settings {
   let background: BackgroundSetting = defaults.appearance.background;
   const rawBackground = appearance.background;
   if (isRecord(rawBackground)) {
-    // 旧存储中的渐变背景已移除，读取时降级为默认背景。
+    // 旧存储中的默认纯色、渐变和自定义图片已移除，读取时降级为 Bing 每日一图。
     if (rawBackground.kind === 'bing-daily' || rawBackground.kind === 'unsplash') {
       background = { kind: rawBackground.kind };
     }

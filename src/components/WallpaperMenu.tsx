@@ -3,7 +3,6 @@ import type { BackgroundKind } from '../shared/types';
 import { CheckIcon, ImageIcon } from './icons';
 
 const SOURCES: { kind: BackgroundKind; label: string }[] = [
-  { kind: 'default', label: '默认背景' },
   { kind: 'bing-daily', label: 'Bing 每日一图' },
   { kind: 'unsplash', label: 'Unsplash 精选图' },
 ];

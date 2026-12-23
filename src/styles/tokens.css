@@ -26,8 +26,6 @@
   --button-primary-bg: #0b57d0;
   --button-primary-text: #ffffff;
   --shadow-modal: 0 12px 44px rgba(0, 0, 0, 0.28), 0 2px 8px rgba(0, 0, 0, 0.12);
-  --preview-default-bg: linear-gradient(160deg, #ffffff 0%, #f1f5fb 100%);
-  --preview-default-ink: #202124;
 
   --page-bg: #ffffff;
   --ink: #202124;
@@ -54,8 +52,6 @@
   --button-primary-bg: #8ab4f8;
   --button-primary-text: #202124;
   --shadow-modal: 0 16px 48px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.3);
-  --preview-default-bg: linear-gradient(160deg, #303134 0%, #202124 100%);
-  --preview-default-ink: #e8eaed;
 
   --page-bg: #202124;
   --ink: #e8eaed;
