@@ -13,10 +13,10 @@ describe('storage fallback (localStorage)', () => {
 
   it('persists settings', async () => {
     const settings = createDefaultSettings();
-    settings.appearance.background = { kind: 'unsplash' };
+    settings.appearance.category = 'city';
     await saveSettings(settings);
     const loaded = await loadSettings();
-    expect(loaded.appearance.background).toEqual({ kind: 'unsplash' });
+    expect(loaded.appearance.category).toBe('city');
   });
 
   it('notifies subscribers about same-page writes', async () => {

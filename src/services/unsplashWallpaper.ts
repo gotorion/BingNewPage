@@ -2,10 +2,9 @@ import {
   UNSPLASH_HOME_URL,
   UNSPLASH_IMAGE_QUALITY,
   UNSPLASH_IMAGE_WIDTH,
-  UNSPLASH_PHOTO_IDS,
+  getUnsplashCategory,
 } from '../shared/constants';
-import type { UnsplashWallpaperMeta } from '../shared/types';
-import { localDateKey } from './bingWallpaper';
+import type { UnsplashCategoryId, UnsplashWallpaperMeta } from '../shared/types';
 
 const REQUEST_TIMEOUT_MS = 15_000;
 
@@ -19,19 +18,31 @@ export function unsplashImageUrl(photoId: string): string {
   return `https://images.unsplash.com/${photoId}?auto=format&fit=crop&w=${UNSPLASH_IMAGE_WIDTH}&q=${UNSPLASH_IMAGE_QUALITY}`;
 }
 
-/** 缓存是否属于今天：同一天复用，跨天自动换一张。 */
+/** 缓存是否属于同一小时：同一小时复用，跨小时自动换一张。 */
 export function isUnsplashCacheFresh(fetchedAt: number, now: Date = new Date()): boolean {
-  return localDateKey(new Date(fetchedAt)) === localDateKey(now);
+  const hourKey = (date: Date): string => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    const hour = String(date.getHours()).padStart(2, '0');
+    return `${year}-${month}-${day}T${hour}`;
+  };
+  return hourKey(new Date(fetchedAt)) === hourKey(now);
 }
 
-/** 随机选一张精选图；传入 excludeId 可避开当前图片。 */
-export function pickUnsplashPhoto(excludeId?: string | null): UnsplashWallpaperMeta {
+/** 在指定分类里随机选一张精选图；传入 excludeId 可避开当前图片。 */
+export function pickUnsplashPhoto(
+  category: UnsplashCategoryId,
+  excludeId?: string | null,
+): UnsplashWallpaperMeta {
+  const categoryDef = getUnsplashCategory(category);
   const pool = excludeId
-    ? UNSPLASH_PHOTO_IDS.filter((id) => id !== excludeId)
-    : UNSPLASH_PHOTO_IDS;
-  const list = pool.length > 0 ? pool : UNSPLASH_PHOTO_IDS;
+    ? categoryDef.photoIds.filter((id) => id !== excludeId)
+    : categoryDef.photoIds;
+  const list = pool.length > 0 ? pool : categoryDef.photoIds;
   const photoId = list[Math.floor(Math.random() * list.length)];
   return {
+    categoryId: category,
     photoId,
     title: 'Unsplash 精选',
     copyright: '',

@@ -1,5 +1,6 @@
+import { isUnsplashCategoryId } from './constants';
 import { createDefaultSettings } from './defaults';
-import type { BackgroundSetting, Settings } from './types';
+import type { Settings } from './types';
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -13,17 +14,19 @@ export function normalizeSettings(raw: unknown): Settings {
   }
   const appearance = isRecord(raw.appearance) ? raw.appearance : {};
 
-  let background: BackgroundSetting = defaults.appearance.background;
-  const rawBackground = appearance.background;
-  if (isRecord(rawBackground)) {
-    // 旧存储中的默认纯色、渐变和自定义图片已移除，读取时降级为 Bing 每日一图。
-    if (rawBackground.kind === 'bing-daily' || rawBackground.kind === 'unsplash') {
-      background = { kind: rawBackground.kind };
+  let category = defaults.appearance.category;
+  if (typeof appearance.category === 'string' && isUnsplashCategoryId(appearance.category)) {
+    category = appearance.category;
+  } else {
+    // 旧存储中的壁纸 kind（bing-daily / unsplash 等）已移除，统一归入自然风光。
+    const background = isRecord(appearance.background) ? appearance.background : null;
+    if (background && background.kind === 'unsplash') {
+      category = 'nature';
     }
   }
 
   return {
     schemaVersion: 1,
-    appearance: { background },
+    appearance: { category },
   };
 }

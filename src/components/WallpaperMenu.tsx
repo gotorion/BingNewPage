@@ -1,15 +1,18 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import type { BackgroundKind } from '../shared/types';
+import type { UnsplashCategoryId } from '../shared/types';
 import { CheckIcon, ImageIcon } from './icons';
 
-const SOURCES: { kind: BackgroundKind; label: string }[] = [
-  { kind: 'bing-daily', label: 'Bing 每日一图' },
-  { kind: 'unsplash', label: 'Unsplash 精选图' },
+const SOURCES: { id: UnsplashCategoryId; label: string }[] = [
+  { id: 'nature', label: '自然风光' },
+  { id: 'ocean', label: '海洋沙滩' },
+  { id: 'city', label: '城市建筑' },
+  { id: 'night', label: '星空夜色' },
+  { id: 'renaissance', label: '文艺复兴' },
 ];
 
 interface WallpaperMenuProps {
-  value: BackgroundKind;
-  onChange: (kind: BackgroundKind) => void;
+  value: UnsplashCategoryId;
+  onChange: (category: UnsplashCategoryId) => void;
 }
 
 export function WallpaperMenu({ value, onChange }: WallpaperMenuProps) {
@@ -40,7 +43,7 @@ export function WallpaperMenu({ value, onChange }: WallpaperMenuProps) {
     if (!open) {
       return;
     }
-    const index = SOURCES.findIndex((source) => source.kind === value);
+    const index = SOURCES.findIndex((source) => source.id === value);
     itemRefs.current[Math.max(0, index)]?.focus();
   }, [open, value]);
 
@@ -90,23 +93,23 @@ export function WallpaperMenu({ value, onChange }: WallpaperMenuProps) {
         <div className="wallpaper-menu__popup" role="menu" aria-label="壁纸来源">
           {SOURCES.map((source, index) => (
             <button
-              key={source.kind}
+              key={source.id}
               ref={(element) => {
                 itemRefs.current[index] = element;
               }}
               type="button"
               role="menuitemradio"
-              aria-checked={value === source.kind}
+              aria-checked={value === source.id}
               className="wallpaper-menu__item"
               onClick={() => {
-                onChange(source.kind);
+                onChange(source.id);
                 setOpen(false);
                 buttonRef.current?.focus();
               }}
               onKeyDown={(event) => handleItemKeyDown(event, index)}
             >
               <span className="wallpaper-menu__check" aria-hidden="true">
-                {value === source.kind && <CheckIcon size={14} />}
+                {value === source.id && <CheckIcon size={14} />}
               </span>
               <span>{source.label}</span>
             </button>

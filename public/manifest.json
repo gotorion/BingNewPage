@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "BingNewPage",
   "version": "0.1.0",
-  "description": "极简新标签页：只显示背景图片和右下角壁纸菜单，可切换 Bing 每日一图、Unsplash 精选图或默认纯色背景。",
+  "description": "极简新标签页：只显示背景图片和右下角壁纸菜单，可在自然风光、海洋沙滩、城市建筑、星空夜色四类 Unsplash 精选图中切换。",
   "minimum_chrome_version": "120",
   "icons": {
     "16": "icons/icon16.png",
@@ -26,8 +26,6 @@
   },
   "permissions": ["storage"],
   "host_permissions": [
-    "https://www.bing.com/*",
-    "https://cn.bing.com/*",
     "https://images.unsplash.com/*",
     "https://unsplash.com/*"
   ]

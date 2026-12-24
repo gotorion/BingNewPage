@@ -147,11 +147,11 @@ export default function App() {
     [scheduleSettingsSave],
   );
 
-  const handleWallpaperChange = useCallback(
-    (kind: Settings['appearance']['background']['kind']) => {
+  const handleCategoryChange = useCallback(
+    (category: Settings['appearance']['category']) => {
       updateSettings((previous) => ({
         ...previous,
-        appearance: { ...previous.appearance, background: { kind } },
+        appearance: { ...previous.appearance, category },
       }));
     },
     [updateSettings],
@@ -180,33 +180,16 @@ export default function App() {
     document.documentElement.style.setProperty('color-scheme', systemTheme);
   }, [systemTheme]);
 
-  const background = settings.appearance.background;
-  const wallpaper = useWallpaperAssets(background.kind);
+  const category = settings.appearance.category;
+  const wallpaper = useWallpaperAssets(category);
 
-  const imageUrl =
-    background.kind === 'bing-daily'
-      ? wallpaper.bing.url
-      : wallpaper.unsplash.url;
+  const imageUrl = wallpaper.url;
 
   /* --------------------------------- 渲染 --------------------------------- */
 
   const attribution = useMemo(() => {
-    if (background.kind === 'bing-daily' && wallpaper.bing.url && wallpaper.bing.meta) {
-      const meta = wallpaper.bing.meta;
-      return (
-        <a
-          className="attribution"
-          href={meta.copyrightLink || 'https://www.bing.com'}
-          target="_blank"
-          rel="noreferrer"
-          title={meta.copyright || meta.title}
-        >
-          图片来自 Bing 每日一图
-        </a>
-      );
-    }
-    if (background.kind === 'unsplash' && wallpaper.unsplash.url && wallpaper.unsplash.meta) {
-      const meta = wallpaper.unsplash.meta;
+    if (wallpaper.url && wallpaper.meta) {
+      const meta = wallpaper.meta;
       return (
         <a
           className="attribution"
@@ -220,21 +203,15 @@ export default function App() {
       );
     }
     return null;
-  }, [
-    background.kind,
-    wallpaper.bing.meta,
-    wallpaper.bing.url,
-    wallpaper.unsplash.meta,
-    wallpaper.unsplash.url,
-  ]);
+  }, [wallpaper.meta, wallpaper.url]);
 
   return (
-    <div className="page" data-ink="light" data-bg={background.kind}>
+    <div className="page" data-ink="light">
       <BackgroundLayer imageUrl={imageUrl} />
 
       {attribution}
 
-      <WallpaperMenu value={background.kind} onChange={handleWallpaperChange} />
+      <WallpaperMenu value={category} onChange={handleCategoryChange} />
 
       <Toast toast={toast} />
     </div>

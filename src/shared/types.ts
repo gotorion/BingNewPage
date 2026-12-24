@@ -1,30 +1,22 @@
 export type ResolvedTheme = 'light' | 'dark';
 
-export type BackgroundKind = 'bing-daily' | 'unsplash';
+export type UnsplashCategoryId = 'nature' | 'ocean' | 'city' | 'night' | 'renaissance';
 
-export type BackgroundSetting = { kind: BackgroundKind };
+export interface UnsplashCategoryDef {
+  id: UnsplashCategoryId;
+  label: string;
+  photoIds: readonly string[];
+}
 
 export interface Settings {
   schemaVersion: 1;
   appearance: {
-    background: BackgroundSetting;
+    category: UnsplashCategoryId;
   };
 }
 
-export interface BingWallpaperMeta {
-  title: string;
-  copyright: string;
-  copyrightLink: string;
-  imageUrl: string;
-  date: string;
-}
-
-export interface BingWallpaperRecord extends BingWallpaperMeta {
-  blob: Blob;
-  fetchedAt: number;
-}
-
 export interface UnsplashWallpaperMeta {
+  categoryId: UnsplashCategoryId;
   photoId: string;
   title: string;
   copyright: string;

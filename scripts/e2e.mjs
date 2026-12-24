@@ -135,7 +135,7 @@ try {
   attachErrorListeners(page);
 
   console.log('\n初始页面');
-  await step('默认主页显示 Bing 每日一图和图标菜单按钮', async () => {
+  await step('默认主页显示自然风光壁纸和图标菜单按钮', async () => {
     await page.goto(newtabUrl);
     await page.locator('.page').waitFor({ state: 'visible' });
     assert.equal(await page.title(), '新标签页');
@@ -175,7 +175,7 @@ try {
   await page.screenshot({ path: path.join(artifactsDir, '01-home-default.png') });
 
   console.log('\n主题与壁纸菜单');
-  await step('主题跟随系统，菜单列出两个壁纸来源', async () => {
+  await step('主题跟随系统，菜单列出五个图片分类', async () => {
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
     await page.screenshot({ path: path.join(artifactsDir, '10-home-dark.png') });
@@ -184,9 +184,12 @@ try {
 
     const menu = await openMenu();
     const items = menu.getByRole('menuitemradio');
-    assert.equal(await items.count(), 2);
-    assert.equal(await items.nth(0).innerText(), 'Bing 每日一图');
-    assert.equal(await items.nth(1).innerText(), 'Unsplash 精选图');
+    assert.equal(await items.count(), 5);
+    assert.equal(await items.nth(0).innerText(), '自然风光');
+    assert.equal(await items.nth(1).innerText(), '海洋沙滩');
+    assert.equal(await items.nth(2).innerText(), '城市建筑');
+    assert.equal(await items.nth(3).innerText(), '星空夜色');
+    assert.equal(await items.nth(4).innerText(), '文艺复兴');
     await page.waitForTimeout(250);
     await page.screenshot({ path: path.join(artifactsDir, '09-wallpaper-menu.png') });
     await closeMenu();
@@ -205,36 +208,7 @@ try {
   });
 
   console.log('\n背景');
-  await step('选择 Bing 每日一图，显示 4K 图片和署名', async () => {
-    await selectSource('Bing 每日一图');
-    await page.waitForTimeout(600);
-    await page
-      .locator('.background-layer__image')
-      .waitFor({ state: 'attached', timeout: 30000 })
-      .catch(() => null);
-    if ((await page.locator('.background-layer__image').count()) > 0) {
-      await waitForImageLoaded();
-      const size = await page
-        .locator('.background-layer__image')
-        .evaluate((img) => ({ width: img.naturalWidth, height: img.naturalHeight }));
-      assert.ok(size.width >= 3840, `Bing 图片应为 4K，实际 ${size.width}x${size.height}`);
-      assert.match(await page.locator('.background-layer__image').getAttribute('src'), /^blob:/);
-      await page.locator('.attribution').waitFor({ state: 'visible', timeout: 5000 });
-      assert.match(await page.locator('.attribution').innerText(), /Bing/);
-      await waitForStorage(
-        (data) => data.settings?.appearance?.background?.kind === 'bing-daily',
-        'Bing 壁纸设置写入存储',
-      );
-      await page.screenshot({ path: path.join(artifactsDir, '05-home-bing-daily.png') });
-    } else {
-      console.log('    （当前环境无法访问 Bing 图片接口，已验证降级到备用背景）');
-      assert.equal(await page.locator('.attribution').count(), 0);
-    }
-  });
-
-  await step('选择 Unsplash 精选图，显示 4K 图片和署名', async () => {
-    await selectSource('Unsplash 精选图');
-    await page.waitForTimeout(600);
+  await step('默认分类显示 4K 图片和署名', async () => {
     await page
       .locator('.background-layer__image')
       .waitFor({ state: 'attached', timeout: 30000 })
@@ -248,14 +222,49 @@ try {
       assert.match(await page.locator('.background-layer__image').getAttribute('src'), /^blob:/);
       await page.locator('.attribution').waitFor({ state: 'visible', timeout: 5000 });
       assert.match(await page.locator('.attribution').innerText(), /Unsplash/);
-      await waitForStorage(
-        (data) => data.settings?.appearance?.background?.kind === 'unsplash',
-        'Unsplash 设置写入存储',
-      );
-      await page.screenshot({ path: path.join(artifactsDir, '06-home-unsplash.png') });
+      await page.screenshot({ path: path.join(artifactsDir, '05-home-nature.png') });
     } else {
       console.log('    （当前环境无法访问 Unsplash 图片，已验证降级到备用背景）');
     }
+  });
+
+  await step('切换到城市建筑分类，设置写入存储', async () => {
+    await selectSource('城市建筑');
+    await page.waitForTimeout(600);
+    await waitForStorage(
+      (data) => data.settings?.appearance?.category === 'city',
+      '城市建筑分类写入存储',
+    );
+    await page
+      .locator('.background-layer__image')
+      .waitFor({ state: 'attached', timeout: 30000 })
+      .catch(() => null);
+    if ((await page.locator('.background-layer__image').count()) > 0) {
+      await waitForImageLoaded();
+      await page.locator('.attribution').waitFor({ state: 'visible', timeout: 5000 });
+    } else {
+      console.log('    （当前环境无法访问 Unsplash 图片，已验证降级到备用背景）');
+    }
+    await page.screenshot({ path: path.join(artifactsDir, '06-home-city.png') });
+  });
+
+  await step('切换到文艺复兴分类，设置写入存储', async () => {
+    await selectSource('文艺复兴');
+    await page.waitForTimeout(600);
+    await waitForStorage(
+      (data) => data.settings?.appearance?.category === 'renaissance',
+      '文艺复兴分类写入存储',
+    );
+    await page
+      .locator('.background-layer__image')
+      .waitFor({ state: 'attached', timeout: 30000 })
+      .catch(() => null);
+    if ((await page.locator('.background-layer__image').count()) > 0) {
+      await waitForImageLoaded();
+    } else {
+      console.log('    （当前环境无法访问 Unsplash 图片，已验证降级到备用背景）');
+    }
+    await page.screenshot({ path: path.join(artifactsDir, '11-home-renaissance.png') });
   });
 
   await step('图片原样显示：无遮罩、无模糊、无调节入口', async () => {

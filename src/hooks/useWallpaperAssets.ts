@@ -1,37 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  fetchBingDaily,
-  localDateKey,
-} from '../services/bingWallpaper';
-import {
-  fetchUnsplashImage,
-  isUnsplashCacheFresh,
-  pickUnsplashPhoto,
-} from '../services/unsplashWallpaper';
-import {
-  getBingWallpaper,
-  getLatestBingWallpaper,
-  getUnsplashWallpaper,
-  putBingWallpaper,
-  putUnsplashWallpaper,
-} from '../services/wallpaperCache';
-import type {
-  BackgroundKind,
-  BingWallpaperMeta,
-  UnsplashWallpaperMeta,
-  UnsplashWallpaperRecord,
-} from '../shared/types';
+import { getUnsplashCategory } from '../shared/constants';
+import { fetchUnsplashImage, isUnsplashCacheFresh, pickUnsplashPhoto } from '../services/unsplashWallpaper';
+import { getUnsplashWallpaper, putUnsplashWallpaper } from '../services/wallpaperCache';
+import type { UnsplashCategoryId, UnsplashWallpaperMeta, UnsplashWallpaperRecord } from '../shared/types';
 
-export type BingStatus = 'idle' | 'loading' | 'ready' | 'unavailable';
 export type UnsplashStatus = 'idle' | 'loading' | 'ready' | 'unavailable';
-
-export interface BingWallpaperUi {
-  status: BingStatus;
-  url: string | null;
-  meta: BingWallpaperMeta | null;
-  error: string | null;
-  isToday: boolean;
-}
 
 export interface UnsplashWallpaperUi {
   status: UnsplashStatus;
@@ -40,38 +13,9 @@ export interface UnsplashWallpaperUi {
   error: string | null;
 }
 
-export interface WallpaperAssets {
-  bing: BingWallpaperUi;
-  unsplash: UnsplashWallpaperUi;
-}
-
-const IDLE_BING: BingWallpaperUi = {
-  status: 'idle',
-  url: null,
-  meta: null,
-  error: null,
-  isToday: false,
-};
-
-const IDLE_UNSPLASH: UnsplashWallpaperUi = {
-  status: 'idle',
-  url: null,
-  meta: null,
-  error: null,
-};
-
-function metaFromRecord(record: BingWallpaperMeta): BingWallpaperMeta {
+function metaFromRecord(category: UnsplashCategoryId, record: UnsplashWallpaperRecord): UnsplashWallpaperMeta {
   return {
-    title: record.title,
-    copyright: record.copyright,
-    copyrightLink: record.copyrightLink,
-    imageUrl: record.imageUrl,
-    date: record.date,
-  };
-}
-
-function metaFromUnsplashRecord(record: UnsplashWallpaperMeta): UnsplashWallpaperMeta {
-  return {
+    categoryId: category,
     photoId: record.photoId,
     title: record.title,
     copyright: record.copyright,
@@ -81,34 +25,34 @@ function metaFromUnsplashRecord(record: UnsplashWallpaperMeta): UnsplashWallpape
 }
 
 /**
- * 根据当前背景类型加载图片：Bing 走缓存 + 网络更新，Unsplash 同一天复用缓存并每天换图。
- * 返回的对象 URL 会在背景切换或组件卸载时释放。
+ * 按分类加载 Unsplash 图片：同一小时且分类匹配时复用缓存，
+ * 否则在该分类里随机取一张新图。返回的对象 URL 在分类切换或组件卸载时释放。
  */
-export function useWallpaperAssets(kind: BackgroundKind): WallpaperAssets {
-  const [bing, setBing] = useState<BingWallpaperUi>(IDLE_BING);
-  const [unsplash, setUnsplash] = useState<UnsplashWallpaperUi>(IDLE_UNSPLASH);
-  const unsplashPhotoIdRef = useRef<string | null>(null);
+export function useWallpaperAssets(category: UnsplashCategoryId): UnsplashWallpaperUi {
+  const [unsplash, setUnsplash] = useState<UnsplashWallpaperUi>({
+    status: 'idle',
+    url: null,
+    meta: null,
+    error: null,
+  });
+  const photoIdRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (kind !== 'bing-daily') {
-      setBing(IDLE_BING);
-      return;
-    }
-
     let cancelled = false;
     const createdUrls: string[] = [];
     const controller = new AbortController();
-    setBing({ status: 'loading', url: null, meta: null, error: null, isToday: false });
+
+    const show = (meta: UnsplashWallpaperMeta, blob: Blob) => {
+      const url = URL.createObjectURL(blob);
+      createdUrls.push(url);
+      photoIdRef.current = meta.photoId;
+      setUnsplash({ status: 'ready', url, meta, error: null });
+    };
 
     const load = async () => {
-      const today = localDateKey();
-      let cached: Awaited<ReturnType<typeof getBingWallpaper>> = null;
-
+      let cached: UnsplashWallpaperRecord | null = null;
       try {
-        cached = await getBingWallpaper(today);
-        if (!cached) {
-          cached = await getLatestBingWallpaper();
-        }
+        cached = await getUnsplashWallpaper();
       } catch (error) {
         console.warn('读取壁纸缓存失败', error);
       }
@@ -116,84 +60,20 @@ export function useWallpaperAssets(kind: BackgroundKind): WallpaperAssets {
         return;
       }
 
-      if (cached) {
-        const cachedUrl = URL.createObjectURL(cached.blob);
-        createdUrls.push(cachedUrl);
-        const isToday = cached.date === today;
-        setBing({
-          status: isToday ? 'ready' : 'loading',
-          url: cachedUrl,
-          meta: metaFromRecord(cached),
-          error: null,
-          isToday,
-        });
-        if (isToday) {
+      const categoryDef = getUnsplashCategory(category);
+      const cachedInCategory = !!cached && categoryDef.photoIds.includes(cached.photoId);
+      if (cached && cachedInCategory) {
+        // 先显示上一张，避免换图时出现空白；跨小时时后台再取一张新的。
+        show(metaFromRecord(category, cached), cached.blob);
+        if (isUnsplashCacheFresh(cached.fetchedAt)) {
           return;
         }
       }
+      setUnsplash((previous) =>
+        previous.status === 'ready' ? previous : { status: 'loading', url: null, meta: null, error: null },
+      );
 
-      try {
-        const fresh = await fetchBingDaily(controller.signal);
-        if (cancelled) {
-          return;
-        }
-        const freshUrl = URL.createObjectURL(fresh.blob);
-        createdUrls.push(freshUrl);
-        setBing({
-          status: 'ready',
-          url: freshUrl,
-          meta: fresh.meta,
-          error: null,
-          isToday: true,
-        });
-        try {
-          await putBingWallpaper({ ...fresh.meta, blob: fresh.blob, fetchedAt: Date.now() });
-        } catch (error) {
-          console.warn('缓存 Bing 壁纸失败', error);
-        }
-      } catch (error) {
-        if (cancelled) {
-          return;
-        }
-        console.warn('获取 Bing 每日一图失败', error);
-        setBing((previous) => ({
-          ...previous,
-          status: previous.url ? 'ready' : 'unavailable',
-          error: '暂时无法获取今日图片',
-        }));
-      }
-    };
-
-    void load();
-    return () => {
-      cancelled = true;
-      controller.abort();
-      createdUrls.forEach((url) => URL.revokeObjectURL(url));
-    };
-  }, [kind]);
-
-  // Unsplash：同一天复用缓存，跨天自动换一张。
-  useEffect(() => {
-    if (kind !== 'unsplash') {
-      setUnsplash(IDLE_UNSPLASH);
-      unsplashPhotoIdRef.current = null;
-      return;
-    }
-
-    let cancelled = false;
-    const createdUrls: string[] = [];
-    const controller = new AbortController();
-    setUnsplash({ status: 'loading', url: null, meta: null, error: null });
-
-    const show = (meta: UnsplashWallpaperMeta, blob: Blob) => {
-      const url = URL.createObjectURL(blob);
-      createdUrls.push(url);
-      unsplashPhotoIdRef.current = meta.photoId;
-      setUnsplash({ status: 'ready', url, meta: metaFromUnsplashRecord(meta), error: null });
-    };
-
-    const fetchFresh = async () => {
-      const meta = pickUnsplashPhoto(unsplashPhotoIdRef.current);
+      const meta = pickUnsplashPhoto(category, photoIdRef.current);
       try {
         const fresh = await fetchUnsplashImage(meta, controller.signal);
         if (cancelled) {
@@ -208,7 +88,7 @@ export function useWallpaperAssets(kind: BackgroundKind): WallpaperAssets {
             fetchedAt: Date.now(),
           });
         } catch (error) {
-          console.warn('缓存 Unsplash 壁纸失败', error);
+          console.warn('缓存壁纸失败', error);
         }
       } catch (error) {
         if (cancelled) {
@@ -223,33 +103,13 @@ export function useWallpaperAssets(kind: BackgroundKind): WallpaperAssets {
       }
     };
 
-    const load = async () => {
-      let cached: UnsplashWallpaperRecord | null = null;
-      try {
-        cached = await getUnsplashWallpaper();
-      } catch (error) {
-        console.warn('读取 Unsplash 壁纸缓存失败', error);
-      }
-      if (cancelled) {
-        return;
-      }
-      if (cached) {
-        // 先显示上一张，避免换图时出现空白；隔天时后台再取一张新的。
-        show(cached, cached.blob);
-        if (isUnsplashCacheFresh(cached.fetchedAt)) {
-          return;
-        }
-      }
-      await fetchFresh();
-    };
-
     void load();
     return () => {
       cancelled = true;
       controller.abort();
       createdUrls.forEach((url) => URL.revokeObjectURL(url));
     };
-  }, [kind]);
+  }, [category]);
 
-  return { bing, unsplash };
+  return unsplash;
 }

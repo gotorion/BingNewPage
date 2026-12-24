@@ -1,8 +1,7 @@
-import type { BingWallpaperRecord, UnsplashWallpaperRecord } from '../shared/types';
+import type { UnsplashWallpaperRecord } from '../shared/types';
 
 const DB_NAME = 'bingnewpage-wallpapers';
 const DB_VERSION = 2;
-const BING_STORE = 'bing-wallpapers';
 const UNSPLASH_STORE = 'unsplash-wallpapers';
 const UNSPLASH_KEY = 'current';
 
@@ -26,9 +25,6 @@ function openDatabase(): Promise<IDBDatabase> {
     }
     request.onupgradeneeded = () => {
       const db = request.result;
-      if (!db.objectStoreNames.contains(BING_STORE)) {
-        db.createObjectStore(BING_STORE, { keyPath: 'date' });
-      }
       if (!db.objectStoreNames.contains(UNSPLASH_STORE)) {
         db.createObjectStore(UNSPLASH_STORE, { keyPath: 'id' });
       }
@@ -70,22 +66,6 @@ function readOne<T>(storeName: string, key: IDBValidKey): Promise<T | null> {
   );
 }
 
-function readAll<T>(storeName: string): Promise<T[]> {
-  return openDatabase().then(
-    (db) =>
-      new Promise<T[]>((resolve, reject) => {
-        const transaction = db.transaction(storeName, 'readonly');
-        const request = transaction.objectStore(storeName).getAll();
-        request.onsuccess = () => {
-          resolve((request.result as T[] | undefined) ?? []);
-        };
-        request.onerror = () => {
-          reject(request.error ?? new Error('读取本地缓存失败'));
-        };
-      }),
-  );
-}
-
 function putOne(storeName: string, value: unknown): Promise<void> {
   return openDatabase().then(
     (db) =>
@@ -101,53 +81,6 @@ function putOne(storeName: string, value: unknown): Promise<void> {
         transaction.objectStore(storeName).put(value);
       }),
   );
-}
-
-function deleteOne(storeName: string, key: IDBValidKey): Promise<void> {
-  return openDatabase().then(
-    (db) =>
-      new Promise<void>((resolve, reject) => {
-        const transaction = db.transaction(storeName, 'readwrite');
-        transaction.oncomplete = () => resolve();
-        transaction.onerror = () => {
-          reject(transaction.error ?? new Error('删除本地缓存失败'));
-        };
-        transaction.onabort = () => {
-          reject(transaction.error ?? new Error('删除本地缓存被中止'));
-        };
-        transaction.objectStore(storeName).delete(key);
-      }),
-  );
-}
-
-function isBingRecord(value: BingWallpaperRecord | null): value is BingWallpaperRecord {
-  return !!value && value.blob instanceof Blob;
-}
-
-export async function getBingWallpaper(date: string): Promise<BingWallpaperRecord | null> {
-  const record = await readOne<BingWallpaperRecord>(BING_STORE, date);
-  return isBingRecord(record) ? record : null;
-}
-
-export async function getAllBingWallpapers(): Promise<BingWallpaperRecord[]> {
-  const records = await readAll<BingWallpaperRecord>(BING_STORE);
-  return records.filter(isBingRecord).sort((a, b) => b.date.localeCompare(a.date));
-}
-
-export async function getLatestBingWallpaper(): Promise<BingWallpaperRecord | null> {
-  const records = await getAllBingWallpapers();
-  return records[0] ?? null;
-}
-
-export async function putBingWallpaper(record: BingWallpaperRecord): Promise<void> {
-  await putOne(BING_STORE, record);
-  await pruneBingWallpapers(3);
-}
-
-export async function pruneBingWallpapers(maxCount: number): Promise<void> {
-  const records = await getAllBingWallpapers();
-  const extra = records.slice(Math.max(0, maxCount));
-  await Promise.all(extra.map((record) => deleteOne(BING_STORE, record.date)));
 }
 
 export async function getUnsplashWallpaper(): Promise<UnsplashWallpaperRecord | null> {

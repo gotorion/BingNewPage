@@ -9,7 +9,8 @@ import {
   UNSPLASH_HOME_URL,
   UNSPLASH_IMAGE_QUALITY,
   UNSPLASH_IMAGE_WIDTH,
-  UNSPLASH_PHOTO_IDS,
+  UNSPLASH_CATEGORIES,
+  getUnsplashCategory,
 } from '../src/shared/constants';
 
 afterEach(() => {
@@ -25,26 +26,30 @@ describe('unsplashImageUrl', () => {
 });
 
 describe('pickUnsplashPhoto', () => {
-  it('picks a curated photo and a valid attribution link', () => {
-    const meta = pickUnsplashPhoto();
-    expect(UNSPLASH_PHOTO_IDS).toContain(meta.photoId);
+  it('picks a curated photo from the requested category', () => {
+    const meta = pickUnsplashPhoto('ocean');
+    expect(getUnsplashCategory('ocean').photoIds).toContain(meta.photoId);
+    expect(meta.categoryId).toBe('ocean');
     expect(meta.imageUrl).toBe(unsplashImageUrl(meta.photoId));
     expect(meta.copyrightLink).toBe(UNSPLASH_HOME_URL);
   });
 
   it('avoids the excluded photo when asked for another one', () => {
-    const current = pickUnsplashPhoto();
-    for (let i = 0; i < 20; i += 1) {
-      expect(pickUnsplashPhoto(current.photoId).photoId).not.toBe(current.photoId);
+    for (const { id } of UNSPLASH_CATEGORIES) {
+      const current = pickUnsplashPhoto(id);
+      for (let i = 0; i < 20; i += 1) {
+        expect(pickUnsplashPhoto(id, current.photoId).photoId).not.toBe(current.photoId);
+      }
     }
   });
 });
 
 describe('isUnsplashCacheFresh', () => {
-  it('is fresh within the same day and stale the next day', () => {
+  it('is fresh within the same hour and stale after it', () => {
     const now = new Date(2026, 11, 22, 10, 30);
     expect(isUnsplashCacheFresh(now.getTime(), now)).toBe(true);
-    expect(isUnsplashCacheFresh(new Date(2026, 11, 22, 0, 1).getTime(), now)).toBe(true);
+    expect(isUnsplashCacheFresh(new Date(2026, 11, 22, 10, 59).getTime(), now)).toBe(true);
+    expect(isUnsplashCacheFresh(new Date(2026, 11, 22, 9, 30).getTime(), now)).toBe(false);
     expect(isUnsplashCacheFresh(new Date(2026, 11, 21, 23, 59).getTime(), now)).toBe(false);
   });
 });
@@ -55,7 +60,7 @@ describe('fetchUnsplashImage', () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, blob: async () => blob });
     vi.stubGlobal('fetch', fetchMock);
 
-    const meta = pickUnsplashPhoto();
+    const meta = pickUnsplashPhoto('nature');
     const result = await fetchUnsplashImage(meta);
 
     expect(result).toEqual({ meta, blob });
@@ -69,6 +74,6 @@ describe('fetchUnsplashImage', () => {
     const blob = new Blob(['<html>nope</html>'], { type: 'text/html' });
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, blob: async () => blob }));
 
-    await expect(fetchUnsplashImage(pickUnsplashPhoto())).rejects.toThrow('不是有效图片');
+    await expect(fetchUnsplashImage(pickUnsplashPhoto('nature'))).rejects.toThrow('不是有效图片');
   });
 });

@@ -124,7 +124,7 @@
   <body>
     <main>
       <h1>BingNewPage 隐私政策</h1>
-      <p class="meta">生效日期：2026 年 12 月 21 日 · 适用于 BingNewPage 浏览器扩展</p>
+      <p class="meta">生效日期：2026 年 12 月 23 日 · 适用于 BingNewPage 浏览器扩展</p>
 
       <div class="card">
         <p>
@@ -139,16 +139,15 @@
 
       <h2>1. 保存在你设备上的数据</h2>
       <ul>
-        <li><strong>背景设置：</strong>当前选择的背景类型保存在浏览器的 <code>chrome.storage.local</code> 中。</li>
-        <li><strong>壁纸缓存：</strong>选择 Bing 每日一图或 Unsplash 精选图时，图片会缓存在浏览器的 IndexedDB。</li>
+        <li><strong>背景设置：</strong>当前选择的图片分类保存在浏览器的 <code>chrome.storage.local</code> 中。</li>
+        <li><strong>壁纸缓存：</strong>选择 Unsplash 精选图时，图片会缓存在浏览器的 IndexedDB。</li>
         <li>上述数据只存在于当前浏览器配置目录，不会同步到开发者或任何第三方服务器。卸载扩展或重置扩展数据会删除这些本地数据。</li>
       </ul>
 
       <h2>2. 网络请求与第三方服务</h2>
-      <p>默认纯色背景不发出任何网络请求。只有你主动选择对应的图片背景时，才会发生下面这些请求：</p>
+      <p>只有你选择图片分类作为背景时，才会发生下面这些请求：</p>
       <ul>
-        <li><strong>Bing 每日一图：</strong>当你选择“Bing 每日一图”作为背景时，本扩展会请求 <code>www.bing.com</code> 的公开每日图片接口和对应图片，并在本机缓存，缓存最多保留最近 3 张。该请求设置为不携带登录凭据。它是可选背景。</li>
-        <li><strong>Unsplash 精选图：</strong>当你选择“Unsplash 精选图”作为背景时，本扩展会从一组精选的 <code>images.unsplash.com</code> 图片直链下载一张图片并在本机缓存，跨天时会自动重新随机选取。该来源不需要账号或 API Key，请求不携带登录凭据。它是可选背景。</li>
+        <li><strong>Unsplash 精选图：</strong>本扩展从你选择分类的一组精选 <code>images.unsplash.com</code> 图片直链下载一张 4K 图片并在本机缓存；同一小时内显示缓存，跨小时自动重新随机选取。该来源不需要账号或 API Key，请求不携带登录凭据。</li>
       </ul>
       <p>
         图片来源页面由浏览器在你点击左下角署名时打开，适用对应网站的隐私声明。
@@ -169,12 +168,8 @@
             <td>在本机保存背景设置。</td>
           </tr>
           <tr>
-            <td><code>https://www.bing.com/*</code><br /><code>https://cn.bing.com/*</code></td>
-            <td>仅用于在你选择“Bing 每日一图”背景时获取图片元数据和图片。</td>
-          </tr>
-          <tr>
             <td><code>https://images.unsplash.com/*</code><br /><code>https://unsplash.com/*</code></td>
-            <td>仅用于在你选择“Unsplash 精选图”背景时下载精选图片，以及展示图片归属链接。</td>
+            <td>仅用于在你选择图片分类背景时下载精选图片，以及展示图片归属链接。</td>
           </tr>
           <tr>
             <td><code>chrome_url_overrides.newtab</code></td>
